@@ -191,3 +191,21 @@ DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "bsg181818@gmail.com")
 SERVER_EMAIL = DEFAULT_FROM_EMAIL
 
 BREVO_API_KEY = os.environ.get("BREVO_API_KEY", "").strip()
+
+# Serviço comercial isolado. Nunca usar o banco local versionado no Render.
+if os.getenv("RENDER") or os.getenv("NEXA_PRODUCAO") == "1":
+    from django.core.exceptions import ImproperlyConfigured
+
+    if not DATABASE_URL or not DATABASE_URL.startswith(("postgres://", "postgresql://")):
+        raise ImproperlyConfigured("Configure PostgreSQL dedicado ao comércio.")
+    if not os.getenv("SECRET_KEY") or len(SECRET_KEY) < 50:
+        raise ImproperlyConfigured("Configure uma SECRET_KEY própria para o comércio.")
+    if not os.getenv("PLATFORM_BASE_URL", "").startswith("https://") or PLATFORM_BASE_URL.rstrip("/") in (
+        "https://www.nexastoreofficial.com.br", "https://nexastoreofficial.com.br"
+    ):
+        raise ImproperlyConfigured("Configure a URL HTTPS exclusiva da loja.")
+    SECURE_SSL_REDIRECT = True
+    SESSION_COOKIE_SECURE = CSRF_COOKIE_SECURE = True
+    SECURE_HSTS_SECONDS = 3600
+    SESSION_COOKIE_NAME = "nexa_comercio"
+    CSRF_COOKIE_NAME = "csrftoken"

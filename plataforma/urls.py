@@ -64,7 +64,6 @@ from lojas.views import (
     conectar_mercadopago,
     callback_mercadopago,
     webhook_mercadopago,
-    simular_pagamento_aprovado,
     excluir_produto,
     resetar_vitrine,
     minha_loja,
@@ -110,6 +109,7 @@ urlpatterns = [
     path("login/redefinir/concluido/", redefinir_senha_concluida, name="redefinir_senha_concluida"),
 
     # LOJA
+    path("loja/<slug:slug>/", loja_view, name="loja"),
     path("produto/<int:produto_id>/", produto_view, name="produto"),
 
     # COMPRADOR
@@ -197,7 +197,6 @@ urlpatterns = [
     path("webhooks/mercadopago/", webhook_mercadopago, name="webhook_mercadopago"),
     path("webhooks/mercadopago/licenca/", webhook_mercadopago_licenca, name="webhook_mercadopago_licenca"),
 
-    path("simular-pagamento/<str:referencia>/", simular_pagamento_aprovado, name="simular_pagamento_aprovado"),
     path("frete/faixa/excluir/<int:faixa_id>/", views.excluir_faixa_frete, name="excluir_faixa_frete"),
     path("painel/produto/imagem/<int:imagem_id>/principal/", views.definir_imagem_principal, name="definir_imagem_principal"),
 
