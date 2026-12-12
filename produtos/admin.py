@@ -1,3 +1,4 @@
+from lojas.admin import custom_admin_site
 from django.contrib import admin
 from .models import Produto, ProdutoImagem
 
@@ -16,3 +17,17 @@ class ProdutoAdmin(admin.ModelAdmin):
     search_fields = ("nome",)
 
     inlines = [ProdutoImagemInline]
+from .models import Expedicao, OfertaDimona
+
+
+@admin.register(Expedicao, site=custom_admin_site)
+class ExpedicaoAdmin(admin.ModelAdmin):
+    list_display = ("pedido", "sku", "codigo", "etapa", "atualizado")
+    readonly_fields = ("pedido", "sku", "arte", "etapa", "atualizado")
+
+    def has_add_permission(self, request):
+        return False
+
+
+custom_admin_site.register(OfertaDimona)
+custom_admin_site.register(Produto, ProdutoAdmin)

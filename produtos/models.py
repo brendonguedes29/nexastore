@@ -248,3 +248,25 @@ class MovimentacaoEstoque(models.Model):
 
     def __str__(self):
         return f"{self.tipo} - {self.produto.nome} - {self.quantidade}"
+
+class OfertaDimona(models.Model):
+    produto = models.OneToOneField(Produto, on_delete=models.PROTECT, related_name="oferta")
+    loja = models.ForeignKey(Loja, on_delete=models.CASCADE)
+    sku = models.CharField(max_length=64)
+    referencia = models.CharField(max_length=64)
+    cor = models.CharField(max_length=32)
+    tamanho = models.CharField(max_length=32)
+    arte = models.URLField(max_length=500)
+    atualizado = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["loja", "sku"], name="sku_dimona_loja")]
+
+
+class Expedicao(models.Model):
+    pedido = models.OneToOneField(Pedido, on_delete=models.PROTECT, related_name="expedicao")
+    sku = models.CharField(max_length=64)
+    arte = models.URLField(max_length=500)
+    codigo = models.CharField(max_length=64, blank=True)
+    etapa = models.CharField(max_length=100, default="Revisão de envio")
+    atualizado = models.DateTimeField(auto_now=True)
