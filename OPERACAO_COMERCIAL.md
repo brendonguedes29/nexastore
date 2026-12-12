@@ -29,3 +29,22 @@ Venda confirmada pelo Mercado Pago → fila de expedição → conferir estoque 
 - Testar duas peças de conteúdo após aprovação das amostras. Uma mostra o que cabe na M e outra compara a largura da G. Usar link separado por vídeo e região para comparar interesse.
 - Medir visita, abertura da ficha, cotação de entrega e venda confirmada. Comparar o preço total com ofertas equivalentes e separar desistências por frete das rejeições de pagamento.
 - Usar os primeiros 14 dias para medir margem por pedido, prazo de postagem, prazo de recebimento do dinheiro e chamados. Revisar oferta se houver tráfego qualificado e nenhuma venda, antes de contratar anúncios.
+
+## Consulta autenticada de 12/12/2026
+
+A conta Dimona está ativa. A chave foi configurada no serviço de homologação. As duas linhas da planilha oficial correspondem a `bolsaecom` (M, cru) e `bolsaecog` (G, cru). A consulta pelo SKU da planilha retornou um objeto sem saldo utilizável. A documentação do endpoint de disponibilidade pede a referência do produto e devolve a grade por IDs de cor e tamanho. O cadastro de venda aguarda esse mapeamento. Não anunciar saldo positivo sem comprovação.
+
+| CEP público de referência | Menor frete retornado | Prazo de transporte | Total M | Total G |
+|---|---:|---:|---:|---:|
+| Cascavel 85810-011 | R$ 15,36 | 12 dias úteis | R$ 58,26 | R$ 65,26 |
+| Salvador 40020-020 | R$ 16,50 | 12 dias úteis | R$ 59,40 | R$ 66,40 |
+
+A Dimona também cotou J&T Express para Salvador a R$ 17,34 com 10 dias úteis de transporte. As cotações são para uma unidade, devem ser refeitas no CEP do comprador e não comprovam prazo de produção. Não usar os 12 dias como prazo total de entrega.
+
+Com o custo de referência, a taxa de cartão de 4,98% e a reserva de 10%, o frete real cotado e repassado ao comprador dá aproximadamente R$ 15,75 a R$ 15,81 na M e R$ 20,70 a R$ 20,76 na G. O custo unitário atual com uma estampa, a disponibilidade e o prazo de produção precisam ser confirmados pela Dimona. Os preços do varejo Dimona não comprovam o custo no Dropsimples.
+
+As artes originais em PNG transparente e 300 DPI estão em `vitrine-publica/artes/trajeto-m.png` e `vitrine-publica/artes/horizonte-g.png`. A largura proposta de impressão é 22 cm e 27 cm, respectivamente. Ambas ficam dentro da área de impressão divulgada para cada variante. A imagem comercial final depende da amostra e da conferência de posicionamento. Ver https://suporte.camisadimona.com.br/hc/pt-br/articles/14213842280084 .
+
+### Solicitação técnica preparada para a Dimona
+
+Olá, estou integrando a loja NexaStore em Django ao Dropsimples. As cotações do endpoint de frete já funcionam com minha chave. Quero validar as ecobags de algodão cru M e G da planilha oficial, SKUs bolsaecom e bolsaecog. Qual referência devo usar em /api/v2/sku/{referencia}/availability, com quais IDs de cor e tamanho, e como confirmo o custo vigente com uma estampa frontal, prazo de produção, condição de envio direto e emissão fiscal? Posso enviar um pedido de amostra sem habilitar pagamento automático?
