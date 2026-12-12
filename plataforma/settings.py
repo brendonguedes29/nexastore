@@ -30,6 +30,8 @@ CSRF_TRUSTED_ORIGINS = [
     "https://*.nexastoreofficial.com.br",
 ]
 
+NEXA_CHECKOUT_DEMO = False
+
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
 # =========================================
@@ -207,6 +209,9 @@ if os.getenv("RENDER") or os.getenv("NEXA_PRODUCAO") == "1":
                 or not url.hostname.endswith(".onrender.com")):
             raise ImproperlyConfigured("A homologação exige um serviço Render exclusivo.")
         PLATFORM_BASE_URL = endereco
+        NEXA_CHECKOUT_DEMO = os.getenv("NEXA_CHECKOUT_DEMO") == "1"
+        MERCADOPAGO_WEBHOOK_URL = f"{PLATFORM_BASE_URL}/webhooks/mercadopago/"
+        MERCADOPAGO_REDIRECT_URI = f"{PLATFORM_BASE_URL}/painel/pagamentos/callback/"
         ALLOWED_HOSTS = [url.hostname]
         CSRF_TRUSTED_ORIGINS = [endereco]
         DATABASES = {"default": {

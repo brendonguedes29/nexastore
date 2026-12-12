@@ -87,7 +87,10 @@ from lojas.views import (
     excluir_imagem_produto,
 )
 
+from plataforma.demo_checkout import simular_compra
+
 urlpatterns = [
+    path("simular-compra/", simular_compra, name="simular_compra"),
 
     # PÚBLICO
     path("", root_view, name="root_view"),

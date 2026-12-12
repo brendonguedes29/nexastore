@@ -27,8 +27,12 @@ class VitrineHomologacaoMiddleware:
         self.get_response = get_response
 
     def __call__(self, request):
+        from django.conf import settings
         from django.http import HttpResponse
         import re
+
+        if request.path == "/simular-compra/" and settings.NEXA_CHECKOUT_DEMO:
+            return self.get_response(request)
 
         rota_publica = (
             request.path == "/" or request.path.startswith("/static/")
