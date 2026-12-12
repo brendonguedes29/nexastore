@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="Explore a seleção da NexaStore por produto, categoria e loja.">
+  <meta name="theme-color" content="#21382f">
+  <title>Catálogo | NexaStore</title>
+  <link rel="icon" href="img/nexa.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="mercado.css">
+  <script defer src="dados-vitrine.js"></script>
+  <script defer src="mercado.js"></script>
+</head>
+<body data-page="catalogo">
+<a class="pular" href="#conteudo">Pular para o conteúdo</a>
+<div class="faixa"><span>Coleção de estreia em pré-lançamento</span><a href="entrega.html">Como funciona a entrega</a></div>
+<header class="barra-site">
+  <div class="miolo barra-topo">
+    <a class="logo" href="./" aria-label="NexaStore, início">nexa<span>store</span><i>.</i></a>
+    <form class="busca-topo" role="search" aria-label="Buscar no catálogo" action="catalogo.html">
+      <label class="apenas-leitor" for="busca-topo">Buscar produtos</label><input type="search" name="q" id="busca-topo" placeholder="Busque produtos e marcas">
+      <button type="submit" aria-label="Pesquisar"><span class="lupa" aria-hidden="true"></span></button>
+    </form>
+    <a class="link-salvos" href="salvos.html"><span aria-hidden="true">♡</span> <span class="label-salvos">Salvos</span><b data-contagem-salvos>0</b></a>
+  </div>
+  <nav class="miolo menu-site" aria-label="Navegação principal"><a href="index.html">Início</a><a href="catalogo.html" aria-current="page">Catálogo</a><a href="marcas.html">Marcas</a><a href="lojas.html">Lojas</a><a href="entrega.html">Entrega</a></nav>
+</header>
+<main class="miolo conteudo" id="conteudo">
+<section class="cabecalho-pagina"><p class="sobretitulo">Seleção de estreia</p><h1>Explorar catálogo</h1>
+  <p>Encontre por categoria, marca e loja. Os itens em avaliação ainda não estão disponíveis para compra.</p></section>
+<form class="filtros" id="filtros">
+  <label>Buscar produto <input type="search" id="busca-pagina" placeholder="Ex. ecobag, boné, avental"></label>
+  <label>Categoria <select id="filtro-categoria"><option value="">Todas</option></select></label>
+  <label>Marca ou linha <select id="filtro-marca"><option value="">Todas as marcas</option></select></label>
+  <label>Loja <select id="filtro-loja"><option value="">Todas as lojas</option></select></label>
+  <label>Ordenar <select id="filtro-ordem"><option value="">Seleção da NexaStore</option><option value="menor">Menor preço previsto</option><option value="maior">Maior preço previsto</option></select></label>
+</form>
+<div class="barra-resultados"><p id="resultado-contagem" role="status"></p><button class="link-botao" type="button" id="limpar-filtros">Limpar filtros</button></div>
+<div class="grade" id="resultado-produtos"></div>
+<p class="nota">Imagens conceituais. Os produtos estão em pré-lançamento.</p></main>
+<noscript><p class="miolo nota">Ative o JavaScript para consultar os produtos e salvar seus favoritos.</p></noscript>
+<footer class="rodape"><div class="miolo rodape-interno"><a class="logo" href="./" aria-label="NexaStore, início">nexa<span>store</span><i>.</i></a><div><a href="catalogo.html">Catálogo</a><a href="marcas.html">Marcas</a><a href="lojas.html">Lojas</a><a href="entrega.html">Entrega</a></div></div></footer>
+</body>
+</html>

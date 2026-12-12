@@ -2,138 +2,60 @@
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Conheça Trajeto M e Horizonte G, as ecobags de algodão cru da primeira coleção da NexaStore.">
-  <meta name="theme-color" content="#243d32">
-  <title>NexaStore | Coleção Trajeto</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="Explore a seleção da NexaStore por produto, categoria e loja.">
+  <meta name="theme-color" content="#21382f">
+  <title>NexaStore | Seu próximo favorito</title>
   <link rel="icon" href="img/nexa.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="loja.css">
-  <script defer src="loja.js"></script>
+  <link rel="stylesheet" href="mercado.css">
+  <script defer src="dados-vitrine.js"></script>
+  <script defer src="mercado.js"></script>
 </head>
-<body>
-  <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
-  <div class="launch-banner">Coleção Trajeto em pré-lançamento</div>
-  <header class="site-header">
-    <div class="shell header-inner">
-      <a class="brand" href="./" aria-label="NexaStore, início">nexa<span>store</span><i>.</i></a>
-      <nav class="site-nav" aria-label="Navegação principal">
-        <a href="#colecao">Coleção</a>
-        <a href="#tamanhos">Tamanhos</a>
-        <a href="#entrega">Entrega</a>
-      </nav>
-      <a class="header-link" href="#colecao">Ver ecobags <span class="arrow arrow-out" aria-hidden="true"></span></a>
-    </div>
-  </header>
-  <main id="conteudo">
-    <section class="hero" aria-labelledby="inicio">
-      <div class="hero-copy">
-        <p class="eyebrow">Coleção Trajeto</p>
-        <h1 id="inicio">Leve o dia<br> com <em>você.</em></h1>
-        <p class="hero-intro">Do café à feira, duas ecobags em algodão cru para acompanhar o seu caminho.</p>
-        <a class="button button-light" href="#colecao">Explorar coleção <span class="arrow arrow-in" aria-hidden="true"></span></a>
-      </div>
-      <figure class="hero-photo">
-        <img src="img/colecao-trajeto.webp" srcset="img/colecao-trajeto-mobile.webp 900w, img/colecao-trajeto.webp 1536w"
-             sizes="(max-width: 760px) 100vw, 59vw" width="1536" height="1024" fetchpriority="high"
-             alt="Imagem conceitual da ecobag Trajeto de algodão cru usada no ombro em uma feira.">
-        <figcaption>Trajeto M · Imagem conceitual</figcaption>
-      </figure>
-    </section>
-    <section class="collection shell" id="colecao" aria-labelledby="colecao-titulo">
-      <div class="section-top">
-        <div>
-          <p class="eyebrow">A primeira coleção da NexaStore</p>
-          <h2 id="colecao-titulo">Dois jeitos de levar.</h2>
-        </div>
-        <a class="text-link" href="#tamanhos">Compare os tamanhos <span aria-hidden="true">↓</span></a>
-      </div>
-      <div class="products">
-        <article class="product" id="trajeto">
-          <img class="product-photo product-photo-m" src="img/trajeto-m.webp" loading="lazy" width="768" height="960"
-               alt="Imagem conceitual de uma ecobag de algodão cru com a estampa Trajeto em verde escuro.">
-          <div class="product-info">
-            <div class="product-heading">
-              <div>
-                <p class="product-spec">36 × 30 cm · Algodão cru</p>
-                <h3>Trajeto M</h3>
-              </div>
-              <p class="product-price"><strong>R$ 42,90</strong><small>Preço previsto</small></p>
-            </div>
-            <p>Para o livro, a garrafa e o que você leva todos os dias.</p>
-            <details class="product-details">
-              <summary>Ver detalhes da Trajeto <span aria-hidden="true">+</span></summary>
-              <p>Modelo M com estampa frontal verde. A largura de 36 cm é uma boa referência para comparar com uma bolsa que você já usa.</p>
-            </details>
-          </div>
-        </article>
-        <article class="product" id="horizonte">
-          <img class="product-photo product-photo-g" src="img/horizonte-g.webp" loading="lazy" width="768" height="960"
-               alt="Imagem conceitual de uma ecobag mais larga de algodão cru com a estampa Horizonte em terracota.">
-          <div class="product-info">
-            <div class="product-heading">
-              <div>
-                <p class="product-spec">46 × 35 cm · Algodão cru</p>
-                <h3>Horizonte G</h3>
-              </div>
-              <p class="product-price"><strong>R$ 49,90</strong><small>Preço previsto</small></p>
-            </div>
-            <p>Mais espaço para a feira e para os dias em que você leva um pouco mais.</p>
-            <details class="product-details">
-              <summary>Ver detalhes da Horizonte <span aria-hidden="true">+</span></summary>
-              <p>Modelo G com estampa frontal terracota. São 10 cm a mais na largura e 5 cm na altura em relação à Trajeto M.</p>
-            </details>
-          </div>
-        </article>
-      </div>
-      <p class="photo-note">Imagens conceituais. As fotos do produto final serão adicionadas antes das vendas.</p>
-    </section>
-    <section class="sizes" id="tamanhos" aria-labelledby="tamanhos-titulo">
-      <div class="shell sizes-inner">
-        <div class="sizes-copy">
-          <p class="eyebrow">Compare as medidas</p>
-          <h2 id="tamanhos-titulo">Qual cabe melhor<br>na sua rotina?</h2>
-          <p>A Horizonte tem 10 cm a mais na largura. Selecione um modelo para ver suas medidas.</p>
-          <div class="size-controls" aria-label="Destacar modelo na comparação" hidden>
-            <button type="button" data-size="M" aria-controls="medida-atual" aria-pressed="true">Trajeto M</button>
-            <button type="button" data-size="G" aria-controls="medida-atual" aria-pressed="false">Horizonte G</button>
-          </div>
-          <p class="size-current" id="medida-atual" aria-live="polite" hidden></p>
-        </div>
-        <div class="size-grid" aria-label="Comparação em proporção real">
-          <figure data-diagram="M">
-            <div class="size-shape size-m" aria-hidden="true"><b>M</b></div>
-            <figcaption><strong>Trajeto M</strong><span>36 × 30 cm</span></figcaption>
-          </figure>
-          <figure data-diagram="G">
-            <div class="size-shape size-g" aria-hidden="true"><b>G</b></div>
-            <figcaption><strong>Horizonte G</strong><span>46 × 35 cm</span></figcaption>
-          </figure>
-          <p>Medidas do corpo da bolsa, sem as alças</p>
-        </div>
-      </div>
-    </section>
-    <section class="delivery shell" id="entrega" aria-labelledby="entrega-titulo">
-      <div>
-        <p class="eyebrow">Pré-lançamento</p>
-        <h2 id="entrega-titulo">Antes de comprar</h2>
-      </div>
-      <div class="questions">
-        <details open>
-          <summary>Quando as vendas abrem? <span aria-hidden="true">+</span></summary>
-          <p>A coleção está em pré-lançamento. A loja abre após a confirmação da disponibilidade e dos prazos de produção.</p>
-        </details>
-        <details>
-          <summary>Como será calculada a entrega? <span aria-hidden="true">+</span></summary>
-          <p>Quando as vendas abrirem, o valor e o prazo para o seu CEP serão apresentados antes do pagamento.</p>
-        </details>
-      </div>
-    </section>
-  </main>
-  <footer class="site-footer">
-    <div class="shell footer-inner">
-      <a class="brand brand-footer" href="./" aria-label="NexaStore, início">nexa<span>store</span><i>.</i></a>
-      <a href="#conteudo">Voltar ao início <span aria-hidden="true">↑</span></a>
-    </div>
-  </footer>
+<body data-page="home">
+<a class="pular" href="#conteudo">Pular para o conteúdo</a>
+<div class="faixa"><span>Coleção de estreia em pré-lançamento</span><a href="entrega.html">Como funciona a entrega</a></div>
+<header class="barra-site">
+  <div class="miolo barra-topo">
+    <a class="logo" href="./" aria-label="NexaStore, início">nexa<span>store</span><i>.</i></a>
+    <form class="busca-topo" role="search" aria-label="Buscar no catálogo" action="catalogo.html">
+      <label class="apenas-leitor" for="busca-topo">Buscar produtos</label><input type="search" name="q" id="busca-topo" placeholder="Busque produtos e marcas">
+      <button type="submit" aria-label="Pesquisar"><span class="lupa" aria-hidden="true"></span></button>
+    </form>
+    <a class="link-salvos" href="salvos.html"><span aria-hidden="true">♡</span> <span class="label-salvos">Salvos</span><b data-contagem-salvos>0</b></a>
+  </div>
+  <nav class="miolo menu-site" aria-label="Navegação principal"><a href="index.html" aria-current="page">Início</a><a href="catalogo.html">Catálogo</a><a href="marcas.html">Marcas</a><a href="lojas.html">Lojas</a><a href="entrega.html">Entrega</a></nav>
+</header>
+<main class="miolo conteudo" id="conteudo">
+<section class="vitrine-hero" aria-labelledby="hero-title">
+  <div class="hero-conteudo">
+    <p class="sobretitulo">NexaStore · Seleção de estreia</p>
+    <h1 id="hero-title">Encontre seu<br> próximo <em>favorito.</em></h1>
+    <p>Da cozinha ao cantinho de trabalho, explore uma seleção de produtos e marcas para a sua rotina.</p>
+    <div class="hero-acoes"><a class="botao botao-creme" href="catalogo.html">Explorar catálogo <span aria-hidden="true">→</span></a>
+    <a class="texto-link" href="marcas.html">Explorar por marca</a></div>
+  </div>
+  <figure class="hero-midia"><img src="img/multi-hero.webp"
+       srcset="img/multi-hero-mobile.webp 900w, img/multi-hero.webp 1536w"
+       sizes="(max-width: 760px) 100vw, 56vw" width="1536" height="1024" fetchpriority="high"
+       alt="Cena conceitual com artigos para organização, mesa de trabalho e acessórios.">
+    <figcaption>Imagem conceitual</figcaption>
+  </figure>
+</section>
+<section class="seccao" aria-labelledby="categorias-titulo">
+  <div class="sec-top"><div><p class="sobretitulo">Por categoria</p><h2 id="categorias-titulo">Para o seu dia</h2></div></div>
+  <div class="categorias-home" id="categorias-home"></div>
+</section>
+<section class="seccao produtos-home" id="colecao" aria-labelledby="destaques">
+  <div class="sec-top"><div><p class="sobretitulo">Prévia do catálogo</p><h2 id="destaques">A seleção de estreia</h2></div><a class="texto-link" href="catalogo.html">Ver catálogo completo <span aria-hidden="true">→</span></a></div>
+  <div class="grade" id="produtos-home"></div>
+  <p class="nota">Imagens conceituais. Valores e disponibilidade serão confirmados antes da abertura das vendas.</p>
+</section>
+<section class="conheca-loja">
+  <div class="loja-logo" aria-hidden="true">N<i>.</i></div>
+  <div><p class="sobretitulo">Lojas na NexaStore</p><h2>Descubra quem vende</h2><p>Veja a seleção de cada loja e encontre o vendedor na ficha de cada produto.</p></div>
+  <a class="botao botao-contorno" href="lojas.html">Explorar lojas <span aria-hidden="true">→</span></a>
+</section></main>
+<noscript><p class="miolo nota">Ative o JavaScript para consultar os produtos e salvar seus favoritos.</p></noscript>
+<footer class="rodape"><div class="miolo rodape-interno"><a class="logo" href="./" aria-label="NexaStore, início">nexa<span>store</span><i>.</i></a><div><a href="catalogo.html">Catálogo</a><a href="marcas.html">Marcas</a><a href="lojas.html">Lojas</a><a href="entrega.html">Entrega</a></div></div></footer>
 </body>
 </html>

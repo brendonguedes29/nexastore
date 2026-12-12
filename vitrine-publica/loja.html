@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="Explore a seleção da NexaStore por produto, categoria e loja.">
+  <meta name="theme-color" content="#21382f">
+  <title>Perfil da loja | NexaStore</title>
+  <link rel="icon" href="img/nexa.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="mercado.css">
+  <script defer src="dados-vitrine.js"></script>
+  <script defer src="mercado.js"></script>
+</head>
+<body data-page="loja">
+<a class="pular" href="#conteudo">Pular para o conteúdo</a>
+<div class="faixa"><span>Coleção de estreia em pré-lançamento</span><a href="entrega.html">Como funciona a entrega</a></div>
+<header class="barra-site">
+  <div class="miolo barra-topo">
+    <a class="logo" href="./" aria-label="NexaStore, início">nexa<span>store</span><i>.</i></a>
+    <form class="busca-topo" role="search" aria-label="Buscar no catálogo" action="catalogo.html">
+      <label class="apenas-leitor" for="busca-topo">Buscar produtos</label><input type="search" name="q" id="busca-topo" placeholder="Busque produtos e marcas">
+      <button type="submit" aria-label="Pesquisar"><span class="lupa" aria-hidden="true"></span></button>
+    </form>
+    <a class="link-salvos" href="salvos.html"><span aria-hidden="true">♡</span> <span class="label-salvos">Salvos</span><b data-contagem-salvos>0</b></a>
+  </div>
+  <nav class="miolo menu-site" aria-label="Navegação principal"><a href="index.html">Início</a><a href="catalogo.html">Catálogo</a><a href="marcas.html">Marcas</a><a href="lojas.html" aria-current="page">Lojas</a><a href="entrega.html">Entrega</a></nav>
+</header>
+<main class="miolo conteudo" id="conteudo">
+<nav class="caminho" aria-label="Localização"><a href="./">Início</a> <span aria-hidden="true">/</span> <a href="lojas.html">Lojas</a></nav>
+<section class="cabecalho-pagina perfil-loja" id="perfil-loja"></section>
+<section aria-labelledby="produtos-perfil"><div class="sec-top sec-top-pagina"><h2 id="produtos-perfil">Seleção da loja</h2></div><div class="grade" id="produtos-loja"></div></section></main>
+<noscript><p class="miolo nota">Ative o JavaScript para consultar os produtos e salvar seus favoritos.</p></noscript>
+<footer class="rodape"><div class="miolo rodape-interno"><a class="logo" href="./" aria-label="NexaStore, início">nexa<span>store</span><i>.</i></a><div><a href="catalogo.html">Catálogo</a><a href="marcas.html">Marcas</a><a href="lojas.html">Lojas</a><a href="entrega.html">Entrega</a></div></div></footer>
+</body>
+</html>
