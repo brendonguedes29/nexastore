@@ -20,6 +20,7 @@
 
                                 <div style="font-size:16px;color:#334155;line-height:1.8;">
                                     <strong>Produto:</strong> {{ pedido.produto.nome }}<br>
+                                    {% if pedido.expedicao %}Envio · {{ pedido.expedicao.etapa }}<br>{% endif %}
                                     <strong>Quantidade:</strong> {{ pedido.quantidade }}<br>
                                     <strong>Status do pedido:</strong>
                                     {% if pedido.status == "aguardando_envio" %}

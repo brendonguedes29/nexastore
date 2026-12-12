@@ -52,7 +52,7 @@
             style="width:100%;padding:12px;margin:10px 0;border-radius:12px;border:1px solid #ccc;"
         >
             <option value="entrega" {% if request.POST.tipo_entrega == "entrega" or not request.POST.tipo_entrega %}selected{% endif %}>Entrega</option>
-            <option value="retirada" {% if request.POST.tipo_entrega == "retirada" %}selected{% endif %}>Retirar na loja</option>
+{% if not itens.0.produto.oferta %}<option value="retirada" {% if request.POST.tipo_entrega == "retirada" %}selected{% endif %}>Retirar na loja</option>{% endif %}
         </select>
 
         <input type="hidden" name="distancia_km" id="distancia_km" value="0">
@@ -67,7 +67,7 @@
             <h3 style="margin-top:22px;margin-bottom:12px;">Endereço de entrega</h3>
 
             <div style="background:#f8fafc;padding:14px 16px;border-radius:12px;margin-bottom:14px;border:1px solid #e5e7eb;color:#475569;line-height:1.7;">
-                Preencha o endereço de entrega com atenção. O sistema vai comparar a cidade e o estado da entrega com o endereço cadastrado da loja para definir o frete.
+                Preencha o endereço completo para consultar o frete.
             </div>
 
             <input
@@ -154,7 +154,7 @@
         >
             <option value="pix" {% if request.POST.forma_pagamento == "pix" or not request.POST.forma_pagamento %}selected{% endif %}>Pix</option>
             <option value="cartao" {% if request.POST.forma_pagamento == "cartao" %}selected{% endif %}>Cartão</option>
-            <option value="dinheiro" {% if request.POST.forma_pagamento == "dinheiro" %}selected{% endif %}>Dinheiro</option>
+{% if not itens.0.produto.oferta %}<option value="dinheiro" {% if request.POST.forma_pagamento == "dinheiro" %}selected{% endif %}>Dinheiro</option>{% endif %}
         </select>
 
         <div id="tipo_cartao_box" style="display:none;">
@@ -191,7 +191,7 @@
             id="btnConfirmarPedido"
             style="background:#0b1220;color:white;padding:14px;width:100%;border:none;border-radius:12px;font-weight:bold;cursor:pointer;margin-top:18px;"
         >
-            Confirmar pedido
+            {% if itens.0.produto.oferta %}Consultar frete antes de pagar{% else %}Confirmar pedido{% endif %}
         </button>
     </form>
 
@@ -264,6 +264,7 @@ function atualizarResumoComFrete(frete) {
 }
 
 function calcularFreteAutomatico() {
+    {% if itens.0.produto.oferta %}return;{% endif %}
     if (tipoEntrega.value === "retirada") {
         return;
     }

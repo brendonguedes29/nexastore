@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{ loja.nome }} · Coleção</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#152e2c;background:#faf9f5;font:16px/1.5 system-ui,sans-serif}
+header,main,footer{width:min(1150px,92%);margin:auto}header,nav,.row{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+header{padding:24px 0}a{color:inherit;text-decoration:none}a:hover{text-decoration:underline}
+.brand{font-weight:850;font-size:24px;letter-spacing:-1px}.pill,button{background:#143e36;color:white;padding:11px 19px;border:0;border-radius:24px;font:inherit;cursor:pointer}
+section{padding:clamp(24px,6vw,74px);background:#123e36;color:#fffdf4;border-radius:24px;position:relative;overflow:hidden;isolation:isolate}
+section:before{content:"";position:absolute;width:54%;aspect-ratio:1;border-radius:50%;right:-8%;top:-15%;background:repeating-radial-gradient(circle,#ecad6c 0 8px,transparent 9px 25px);z-index:-1;mask-image:linear-gradient(90deg,transparent,black)}
+small{font-size:12px;letter-spacing:2px;text-transform:uppercase;font-weight:700}section small{color:#f6c284}
+h1{font:normal clamp(36px,6vw,78px)/1.02 Georgia,serif;max-width:68%;margin:24px 0;letter-spacing:-1px}
+section p{max-width:62%;margin-bottom:0}.row{margin:32px 0 18px}form{display:flex;gap:6px;max-width:100%}
+input{font:inherit;min-width:0;width:100%;padding:12px;border-radius:24px;border:1px solid #ccc}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(245px,100%),1fr));gap:24px}
+article img,.placeholder{background:#e5eae4;width:100%;object-fit:contain;aspect-ratio:1;border-radius:18px;display:grid;place-items:center}
+h3{margin:12px 0 3px}article strong{font-size:20px}footer{border-top:1px solid #ddd;margin-top:48px;padding:24px 0}
+@media(max-width:560px){h1,section p{max-width:100%}section:before{opacity:.2}nav{font-size:14px}h2{margin:0}}
+</style>
+<header><a class="brand" href="{% url 'loja' loja.slug %}">{{ loja.nome }}</a>
+<nav>{% if comprador_logado %}<a href="{% url 'meus_pedidos' %}">Meus pedidos</a>{% else %}<a href="{% url 'login_comprador' loja.slug %}">Entrar</a>{% endif %}
+<a class="pill" href="{% url 'ver_carrinho' %}">Carrinho · {{ total_itens_carrinho }}</a></nav></header>
+<main><section><small>{{ loja.nome }} / Coleção 01</small><h1>{{ loja.banner_titulo|default:"Para levar no dia a dia." }}</h1>
+<p>{{ loja.banner_subtitulo|default:"Escolha seu modelo e consulte o frete antes de pagar." }}</p></section>
+<div class="row"><h2>Explore a coleção</h2><form><input type="search" aria-label="Buscar produtos" name="q" value="{{ busca }}" placeholder="Buscar produtos"><button>Buscar</button></form></div>
+<div class="grid">{% for produto in produtos %}<article><a href="{% url 'produto' produto.id %}">
+{% if produto.imagem %}<img src="{{ produto.imagem.url }}" alt="{{ produto.nome }}" loading="lazy">{% else %}<div class="placeholder">Foto em preparação</div>{% endif %}
+<h3>{{ produto.nome }}</h3><strong>R$ {{ produto.preco|floatformat:2 }}</strong></a></article>
+{% empty %}{% if busca %}<p>Nenhum resultado. <a href="?">Ver coleção completa</a></p>{% else %}<p>Estamos preparando a próxima coleção.</p>{% endif %}{% endfor %}</div></main>
+<footer>{{ loja.nome }} {% if loja.email_comercial %} · <a href="mailto:{{ loja.email_comercial }}">{{ loja.email_comercial }}</a>{% endif %}
+{% if loja.cnpj %} · CNPJ {{ loja.cnpj }}{% endif %} {{ loja.endereco|default:"" }}</footer></html>

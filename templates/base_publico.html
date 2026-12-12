@@ -150,7 +150,7 @@
     <div class="header">
         <div class="wrap header-flex">
 
-            <a href="{% if loja %}https://{{ loja.slug }}.nexastoreofficial.com.br{% else %}{% url 'home' %}{% endif %}" class="logo-area">
+            <a href="{% if loja %}{% url 'loja' loja.slug %}{% else %}{% url 'home' %}{% endif %}" class="logo-area">
                 
                 <div class="logo-badge">
                     {% if loja and loja.logo %}
@@ -178,7 +178,7 @@
 
             <div class="acoes-topo">
                 {% if loja %}
-                    <a href="https://{{ loja.slug }}.nexastoreofficial.com.br">Início</a>
+                    <a href="{% url 'loja' loja.slug %}">Início</a>
                 {% else %}
                     <a href="{% url 'home' %}">Início</a>
                 {% endif %}

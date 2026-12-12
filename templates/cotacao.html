@@ -1,0 +1,11 @@
+{% extends "base_publico.html" %}
+{% block content %}
+<h1>Confira a entrega</h1>
+<p>{{ opcao.name }} · R$ {{ frete|floatformat:2 }} · {{ opcao.business_days }} dias úteis de transporte após a postagem.</p>
+<h2>Total com frete R$ {{ total|floatformat:2 }}</h2>
+<form method="post">{% csrf_token %}
+{% for nome, valor in dados %}<input type="hidden" name="{{ nome }}" value="{{ valor }}">{% endfor %}
+<input type="hidden" name="cotacao" value="{{ cotacao }}">
+<button>Confirmar pedido e ir para pagamento</button>
+<a href="{% url 'checkout' %}">Editar entrega</a></form>
+{% endblock %}
