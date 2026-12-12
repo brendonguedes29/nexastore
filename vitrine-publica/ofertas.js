@@ -13,6 +13,9 @@
     tramontina: "Tramontina", kabum: "KaBuM!", kalunga: "Kalunga",
     netshoes: "Netshoes", dell: "Dell",
   };
+  // Links gerados no painel do titular, por ID de produto da vitrine.
+  // Inclua um link somente depois de conferir o produto e o canal de divulgação.
+  const linksAfiliados = new Map();
   const ofertas = [
     ["camiseta-algodao", "moda", "C&A", "Camiseta básica de algodão", 49.99, "",
       "Manga curta e gola redonda, em preto.", "Ref. 1117163", "cea",
@@ -54,7 +57,7 @@
   catalogo.produtos.unshift(...ofertas.map(
     ([id, categoria, marca, nome, preco, condicao, descricao, medidas, destino, url]) => ({
       id, categoria, marca, nome, preco, descricao, medidas, imagem: id + ".webp",
-      oferta: { destino, loja: destinos[destino], url, condicao },
+      oferta: { destino, loja: destinos[destino], url, condicao, urlAfiliado: linksAfiliados.get(id) },
     }),
   ));
 }

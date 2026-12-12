@@ -54,9 +54,13 @@
   }
 
   function linkOferta(produto) {
-    const { url, loja } = produto.oferta;
-    return `<a class="botao oferta-link" href="${html(url)}" rel="noreferrer noopener"
-      aria-label="Comprar ${html(produto.nome)} em ${html(loja)}">Comprar em ${html(loja)} <span aria-hidden="true" class="icone-externo"></span></a>`;
+    const { url, loja, urlAfiliado } = produto.oferta;
+    const afiliado = urlAfiliado?.startsWith("https://");
+    const destino = afiliado ? urlAfiliado : url;
+    const atributos = afiliado ? 'rel="sponsored noopener" referrerpolicy="strict-origin"' : 'rel="noreferrer noopener"';
+    return `<a class="botao oferta-link" href="${html(destino)}" ${atributos}
+      aria-label="Comprar ${html(produto.nome)} em ${html(loja)}">Comprar em ${html(loja)} <span aria-hidden="true" class="icone-externo"></span></a>
+      ${afiliado ? '<small class="aviso-afiliado">Link de afiliado. A NexaStore pode receber comissão.</small>' : ""}`;
   }
 
   function card(produto) {

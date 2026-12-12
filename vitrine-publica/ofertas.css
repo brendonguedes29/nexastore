@@ -80,6 +80,7 @@ h1, h2, h3 { font-weight: 730; letter-spacing: -.037em; }
 }
 .oferta-link { background: var(--verde); color: #fff; }
 .oferta-link:hover { background: #22654e; }
+.aviso-afiliado { display: block; color: var(--cinza); font-size: .72rem; margin-top: 5px; }
 .detalhes-link { border-color: #cbd7ce; color: var(--verde); }
 .cabecalho-pagina { padding-block: 10px 15px; }
 .cabecalho-pagina h1, #detalhe-produto h1 { font-size: clamp(1.75rem, 4vw, 2.9rem); }
