@@ -19,3 +19,24 @@ class SubdominioMiddleware:
         request.loja = loja
 
         return self.get_response(request)
+
+class VitrineHomologacaoMiddleware:
+    """Liberar apenas consulta à vitrine pública do ambiente demonstrativo."""
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        from django.http import HttpResponse
+        import re
+
+        rota_publica = (
+            request.path == "/" or request.path.startswith("/static/")
+            or re.fullmatch(r"/produto/[0-9]+/", request.path)
+        )
+        if request.method not in ("GET", "HEAD") or not rota_publica:
+            return HttpResponse(
+                "Vitrine de homologação. Vendas e cadastro estão desativados.",
+                status=403,
+            )
+        return self.get_response(request)

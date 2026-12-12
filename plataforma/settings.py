@@ -194,13 +194,32 @@ BREVO_API_KEY = os.environ.get("BREVO_API_KEY", "").strip()
 
 # Serviço comercial isolado. Nunca usar o banco local versionado no Render.
 if os.getenv("RENDER") or os.getenv("NEXA_PRODUCAO") == "1":
+    from urllib.parse import urlsplit
     from django.core.exceptions import ImproperlyConfigured
 
-    if not DATABASE_URL or not DATABASE_URL.startswith(("postgres://", "postgresql://")):
+    homologacao = os.getenv("NEXA_HOMOLOGACAO") == "1"
+    if homologacao:
+        endereco = os.getenv("RENDER_EXTERNAL_URL", "")
+        url = urlsplit(endereco)
+        if (os.getenv("NEXA_PRODUCAO") == "1" or not os.getenv("RENDER")
+                or url.scheme != "https" or not url.hostname
+                or not url.hostname.startswith("nexastore-homologacao")
+                or not url.hostname.endswith(".onrender.com")):
+            raise ImproperlyConfigured("A homologação exige um serviço Render exclusivo.")
+        PLATFORM_BASE_URL = endereco
+        ALLOWED_HOSTS = [url.hostname]
+        CSRF_TRUSTED_ORIGINS = [endereco]
+        DATABASES = {"default": {
+            "ENGINE": "django.db.backends.sqlite3",
+            "NAME": "/tmp/nexastore-homologacao.sqlite3",
+        }}
+        # A vitrine de homologação usa dados e imagens fictícios e não cobra.
+        MIDDLEWARE.insert(0, "plataforma.middleware.VitrineHomologacaoMiddleware")
+    elif not DATABASE_URL or not DATABASE_URL.startswith(("postgres://", "postgresql://")):
         raise ImproperlyConfigured("Configure PostgreSQL dedicado ao comércio.")
-    if not os.getenv("SECRET_KEY") or len(SECRET_KEY) < 50:
+    if not os.getenv("SECRET_KEY") or len(SECRET_KEY) < (32 if homologacao else 50):
         raise ImproperlyConfigured("Configure uma SECRET_KEY própria para o comércio.")
-    if not os.getenv("PLATFORM_BASE_URL", "").startswith("https://") or PLATFORM_BASE_URL.rstrip("/") in (
+    if not PLATFORM_BASE_URL.startswith("https://") or PLATFORM_BASE_URL.rstrip("/") in (
         "https://www.nexastoreofficial.com.br", "https://nexastoreofficial.com.br"
     ):
         raise ImproperlyConfigured("Configure a URL HTTPS exclusiva da loja.")
