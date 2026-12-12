@@ -5,16 +5,17 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="Explore a seleção da NexaStore por produto, categoria e loja.">
   <meta name="theme-color" content="#21382f">
-  <title>NexaStore | Seu próximo favorito</title>
+  <title>NexaStore | Moda, eletrônicos e utilidades</title>
   <link rel="icon" href="img/nexa.svg" type="image/svg+xml">
   <link rel="stylesheet" href="mercado.css">
   <link rel="stylesheet" href="vitrine-2026.css">
   <script defer src="dados-vitrine.js"></script>
+  <link rel="stylesheet" href="ofertas.css">
+  <script defer src="ofertas.js"></script>
   <script defer src="mercado.js"></script>
 </head>
 <body data-page="home">
 <a class="pular" href="#conteudo">Pular para o conteúdo</a>
-<div class="faixa"><span>Conheça o catálogo e teste a compra</span><a href="entrega.html">Como funciona a entrega</a></div>
 <header class="barra-site">
   <div class="miolo barra-topo">
     <a class="logo" href="./" aria-label="NexaStore, início">nexa<span>store</span><i>.</i></a>
@@ -28,63 +29,33 @@
   <summary>Catálogo <span class="seta-menu" aria-hidden="true"></span></summary>
   <div class="menu-cascata">
     <a class="menu-todos" href="catalogo.html">Ver todo o catálogo</a>
-    <a href="catalogo.html?categoria=organizacao">Organização</a>
-    <a href="catalogo.html?categoria=cozinha">Cozinha</a>
-    <a href="catalogo.html?categoria=tecnologia">Mesa e tecnologia</a>
-    <a href="catalogo.html?categoria=moveis">Móveis compactos</a>
-    <a href="catalogo.html?categoria=ecobags">Ecobags</a>
-    <a href="catalogo.html?categoria=bones">Bonés</a>
+    <a href="catalogo.html?categoria=moda">Moda</a>
+    <a href="catalogo.html?categoria=tecnologia">Eletrônicos</a>
+    <a href="catalogo.html?categoria=mochilas">Mochilas</a>
+    <a href="catalogo.html?categoria=esporte">Esporte</a>
+    <a href="catalogo.html?categoria=ferramentas">Ferramentas</a>
+    <a href="catalogo.html?categoria=cozinha">Casa e cozinha</a>
   </div>
 </details><details class="menu-grupo" data-menu>
   <summary>Marcas <span class="seta-menu" aria-hidden="true"></span></summary>
   <div class="menu-cascata">
     <a class="menu-todos" href="marcas.html">Ver todas as marcas</a>
-    <a href="catalogo.html?marca=Coza">Coza</a>
-    <a href="catalogo.html?marca=Drop%20de%20Casa">Drop de Casa</a>
-    <a href="catalogo.html?marca=ELG">ELG</a>
-    <a href="catalogo.html?marca=NexaStore">NexaStore</a>
-    <a href="catalogo.html?marca=Ordene">Ordene</a>
-    <a href="catalogo.html?marca=Ou">Ou</a>
-    <a href="catalogo.html?marca=Plas%C3%BAtil">Plasútil</a>
   </div>
-</details><a href="lojas.html">Lojas</a><a href="entrega.html">Entrega</a></nav>
+</details><a href="entrega.html">Entrega</a></nav>
 </header>
 <main class="miolo conteudo" id="conteudo">
-<section class="vitrine-hero" aria-labelledby="hero-title">
-  <div class="hero-conteudo">
-    <p class="sobretitulo">Casa, rotina e boas escolhas</p>
-    <h1 id="hero-title">Tudo para<br> <em>o seu dia.</em></h1>
-    <p>Explore produtos de várias marcas para organizar, trabalhar e aproveitar melhor sua casa.</p>
-    <div class="hero-acoes"><a class="botao botao-creme" href="catalogo.html">Explorar catálogo <span aria-hidden="true">→</span></a>
-    <a class="texto-link" href="https://nexastore-homologacao.onrender.com/simular-compra/">Testar uma compra</a></div>
-  </div>
-  <figure class="hero-midia"><img src="img/multi-hero.webp"
-       srcset="img/multi-hero-mobile.webp 900w, img/multi-hero.webp 1536w"
-       sizes="(max-width: 760px) 100vw, 56vw" width="1536" height="1024" fetchpriority="high"
-       alt="Cena conceitual com artigos para organização, mesa de trabalho e acessórios.">
-    <figcaption>Imagem conceitual</figcaption>
-  </figure>
+<section class="abertura" aria-labelledby="abertura-titulo">
+  <div><h1 id="abertura-titulo">Compras para o dia a dia</h1><p>Roupas, eletrônicos e utilidades de várias marcas.</p></div>
+  <a class="botao" href="catalogo.html">Ver catálogo <span aria-hidden="true">→</span></a>
 </section>
-<section class="guia-compra" aria-label="Como explorar a NexaStore">
-  <div><span class="guia-icone" aria-hidden="true">01</span><div><strong>Escolha por categoria</strong><p>Compare marcas e modelos.</p></div></div>
-  <div><span class="guia-icone" aria-hidden="true">02</span><div><strong>Confira quem vende</strong><p>Veja o vendedor e a fonte na ficha.</p></div></div>
-  <div><span class="guia-icone" aria-hidden="true">03</span><div><strong>Teste a finalização</strong><p>Veja o frete e o pagamento de teste.</p></div></div>
-</section>
-<section class="seccao" aria-labelledby="categorias-titulo">
-  <div class="sec-top"><div><p class="sobretitulo">Por categoria</p><h2 id="categorias-titulo">Para o seu dia</h2></div></div>
-  <div class="categorias-home" id="categorias-home"></div>
-</section>
-<section class="seccao produtos-home" id="colecao" aria-labelledby="destaques">
-  <div class="sec-top"><div><p class="sobretitulo">Prévia do catálogo</p><h2 id="destaques">A seleção de estreia</h2></div><a class="texto-link" href="catalogo.html">Ver catálogo completo <span aria-hidden="true">→</span></a></div>
+<nav class="atalhos" id="categorias-home" aria-label="Categorias em destaque"></nav>
+<section class="seccao produtos-home" aria-labelledby="destaques">
+  <div class="sec-top"><h2 id="destaques">Ofertas selecionadas</h2><a class="texto-link" href="catalogo.html?tipo=oferta">Ver todas <span aria-hidden="true">→</span></a></div>
   <div class="grade" id="produtos-home"></div>
-  <p class="nota">Imagens conceituais. Valores e disponibilidade serão confirmados antes da abertura das vendas.</p>
+  <p class="nota">Fotos ilustrativas. Preços consultados em 12/12/2026, sujeitos a alteração na loja.</p>
 </section>
-<section class="conheca-loja">
-  <div class="loja-logo" aria-hidden="true">N<i>.</i></div>
-  <div><p class="sobretitulo">Lojas na NexaStore</p><h2>Descubra quem vende</h2><p>Veja a seleção de cada loja e encontre o vendedor na ficha de cada produto.</p></div>
-  <a class="botao botao-contorno" href="lojas.html">Explorar lojas <span aria-hidden="true">→</span></a>
-</section></main>
+</main>
 <noscript><p class="miolo nota">Ative o JavaScript para consultar os produtos e salvar seus favoritos.</p></noscript>
-<footer class="rodape"><div class="miolo rodape-interno"><a class="logo" href="./" aria-label="NexaStore, início">nexa<span>store</span><i>.</i></a><div><a href="catalogo.html">Catálogo</a><a href="marcas.html">Marcas</a><a href="lojas.html">Lojas</a><a href="entrega.html">Entrega</a><a href="privacidade.html">Privacidade</a></div></div></footer>
+<footer class="rodape"><div class="miolo rodape-interno"><a class="logo" href="./" aria-label="NexaStore, início">nexa<span>store</span><i>.</i></a><div><a href="catalogo.html">Catálogo</a><a href="marcas.html">Marcas</a><a href="entrega.html">Entrega</a><a href="privacidade.html">Privacidade</a></div></div></footer>
 </body>
 </html>

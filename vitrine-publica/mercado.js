@@ -44,29 +44,36 @@
   }
 
   function preco(produto) {
+    if (produto.oferta) {
+      const condicao = produto.oferta.condicao;
+      return `<strong>${html(brl.format(produto.preco))}</strong>${condicao ? `<small>${html(condicao)}</small>` : ""}`;
+    }
     if (produto.referencia) return '<span class="em-cotacao">Em avaliação</span>';
     if (produto.preco === null) return '<span class="em-cotacao">Em cotação</span>';
     return '<strong>' + html(brl.format(produto.preco)) + '</strong><small>Preço previsto</small>';
   }
 
+  function linkOferta(produto) {
+    const { url, loja } = produto.oferta;
+    return `<a class="botao oferta-link" href="${html(url)}" rel="noreferrer noopener"
+      aria-label="Comprar ${html(produto.nome)} em ${html(loja)}">Comprar em ${html(loja)} <span aria-hidden="true" class="icone-externo"></span></a>`;
+  }
+
   function card(produto) {
-    const loja = porId(dados.lojas, produto.loja);
-    const identificação = loja
-      ? `<a class="vendedor" href="${paginaLoja(loja.id)}">${html(produto.marca)} · ${html(loja.tipo)}</a>`
-      : `<a class="vendedor" href="catalogo.html?marca=${encodeURIComponent(produto.marca)}">${html(produto.marca)}</a>`;
-    const títuloImagem = produto.referencia ? "Imagem ilustrativa da categoria" : "Imagem conceitual de " + produto.nome;
     return `<article class="card">
-      <a class="card-midia" href="${detalhe(produto.id)}" aria-label="Ver ${html(produto.nome)}">
-        <img src="${image(produto.imagem)}" loading="lazy" width="627" height="627" alt="${html(títuloImagem)}">
-        ${produto.referencia ? '<span class="selo-referencia">Imagem da categoria</span>' : ""}
+      <a class="card-midia${produto.oferta ? " imagem-oferta" : ""}" href="${detalhe(produto.id)}" aria-label="Ver detalhes de ${html(produto.nome)}">
+        <img src="${image(produto.imagem)}" loading="lazy" width="360" height="360" alt="">
+        ${produto.oferta ? '<span class="foto-ilustrativa">Imagem ilustrativa</span>' : ""}
       </a>
       <button type="button" class="coracao" data-favorito="${html(produto.id)}" aria-pressed="false">
         <span data-coracao aria-hidden="true">♡</span>
       </button>
       <div class="card-info">
-        ${identificação}
+        <a class="vendedor" href="catalogo.html?marca=${encodeURIComponent(produto.marca)}">${html(produto.marca)}</a>
         <h3><a href="${detalhe(produto.id)}">${html(produto.nome)}</a></h3>
+        <p class="card-descricao">${html(produto.descricao)}</p>
         <p class="card-preco">${preco(produto)}</p>
+        ${produto.oferta ? linkOferta(produto) : `<a class="botao detalhes-link" href="${detalhe(produto.id)}">Ver detalhes</a>`}
       </div>
     </article>`;
   }
@@ -79,30 +86,35 @@
   }
 
   function renderHome() {
-    document.querySelector("#categorias-home").innerHTML = dados.categorias.map((categoria) => `
-      <a class="categoria categoria-${html(categoria.id)}" href="${lista(categoria.id)}">
-        <div><span>${html(categoria.frase)}</span><strong>${html(categoria.nome)}</strong></div>
-        <img src="${image(categoria.imagem)}" alt="" loading="lazy" width="240" height="220">
-      </a>`).join("");
-    const organizados = ["trajeto-m", "ou-clear-fresh-5l", "rota", "elg-ntb8520b", "feira", "sapateira-plenitude"]
-      .map((id) => porId(dados.produtos, id)).filter(Boolean);
-    grade(document.querySelector("#produtos-home"), organizados, "A seleção está chegando");
+    const atalhos = [
+      ["moda", "Moda"],
+      ["tecnologia", "Eletrônicos"],
+      ["mochilas", "Mochilas"],
+      ["esporte", "Esporte"],
+      ["ferramentas", "Ferramentas"],
+      ["cozinha", "Casa e cozinha"],
+    ];
+    document.querySelector("#categorias-home").innerHTML = atalhos.map(([id, nome]) =>
+      `<a href="${lista(id)}">${html(nome)}</a>`).join("");
+    grade(document.querySelector("#produtos-home"), dados.produtos.filter((produto) => produto.oferta).slice(0, 8),
+      "Sem ofertas disponíveis");
   }
 
   function renderCatalogo() {
     const categoria = document.querySelector("#filtro-categoria");
-    const loja = document.querySelector("#filtro-loja");
+    const tipo = document.querySelector("#filtro-tipo");
     const marca = document.querySelector("#filtro-marca");
     const ordem = document.querySelector("#filtro-ordem");
     const campo = document.querySelector("#busca-pagina");
     const options = (itens) => itens.map((item) => `<option value="${html(item.id)}">${html(item.nome)}</option>`).join("");
     categoria.insertAdjacentHTML("beforeend", options(dados.categorias));
-    loja.insertAdjacentHTML("beforeend", options(dados.lojas) + '<option value="em-avaliacao">Vendedor a confirmar</option>');
     marca.insertAdjacentHTML("beforeend", marcas.map((nome) => `<option value="${html(nome)}">${html(nome)}</option>`).join(""));
     marca.value = marcas.includes(parametros.get("marca")) ? parametros.get("marca") : "";
     categoria.value = porId(dados.categorias, parametros.get("categoria"))?.id || "";
     const lojaInicial = parametros.get("loja");
-    loja.value = lojaInicial === "em-avaliacao" ? lojaInicial : porId(dados.lojas, lojaInicial)?.id || "";
+    const tipoInicial = parametros.get("tipo");
+    tipo.value = ["oferta", "referencia"].includes(tipoInicial) ? tipoInicial : "";
+    let loja = porId(dados.lojas, lojaInicial)?.id;
     campo.value = busca;
 
     function atualizar() {
@@ -110,11 +122,12 @@
       const vistos = dados.produtos.filter((produto) => {
         const vendedor = porId(dados.lojas, produto.loja);
         const grupo = porId(dados.categorias, produto.categoria);
-        const texto = norm([produto.nome, produto.marca, produto.frase, produto.cor, produto.material, vendedor?.nome, grupo.nome].join(" "));
+        const texto = norm([produto.nome, produto.marca, produto.descricao, produto.cor, produto.material, produto.oferta?.loja, vendedor?.nome, grupo.nome].join(" "));
         return (!termo || texto.includes(termo)) &&
           (!categoria.value || produto.categoria === categoria.value) &&
           (!marca.value || produto.marca === marca.value) &&
-          (!loja.value || produto.loja === loja.value || (loja.value === "em-avaliacao" && !produto.loja));
+          (!loja || produto.loja === loja) &&
+          (!tipo.value || Boolean(produto.oferta) === (tipo.value === "oferta"));
       });
       if (ordem.value === "menor") vistos.sort((a, b) => (a.preco ?? Infinity) - (b.preco ?? Infinity));
       if (ordem.value === "maior") vistos.sort((a, b) => (b.preco ?? -Infinity) - (a.preco ?? -Infinity));
@@ -126,10 +139,11 @@
       e.preventDefault();
       atualizar();
     });
-    [categoria, marca, loja, ordem].forEach((campo) => campo.addEventListener("change", atualizar));
+    [categoria, marca, tipo, ordem].forEach((campo) => campo.addEventListener("change", atualizar));
     campo.addEventListener("input", atualizar);
     document.querySelector("#limpar-filtros").addEventListener("click", () => {
-      categoria.value = ""; marca.value = ""; loja.value = ""; ordem.value = ""; campo.value = "";
+      categoria.value = ""; marca.value = ""; tipo.value = ""; ordem.value = ""; campo.value = "";
+      loja = undefined;
       atualizar();
     });
     atualizar();
@@ -179,21 +193,22 @@
     const loja = porId(dados.lojas, produto.loja);
     const categoria = porId(dados.categorias, produto.categoria);
     document.title = produto.nome + " | NexaStore";
-    const fototipo = produto.referencia ? "Imagem da categoria. Não representa o modelo." : "Imagem conceitual";
-    const modelo = produto.referencia ? "Modelo ou referência" : "Medidas";
-    const vendedor = loja ? `<a href="${paginaLoja(loja.id)}">${html(loja.nome)}</a>` : "A confirmar";
+    const fototipo = produto.oferta || produto.referencia ? "Foto ilustrativa. Veja o modelo exato na loja." : "Imagem conceitual";
+    const modelo = produto.referencia || produto.oferta ? "Modelo ou referência" : "Medidas";
+    const vendedor = produto.oferta ? html(produto.oferta.loja) : "A confirmar";
+    const comprar = produto.oferta ? linkOferta(produto) : "";
     const podeTestar = loja?.id === "nexastore" && ["trajeto-m", "horizonte-g"].includes(produto.id);
     const comprarTeste = podeTestar
       ? `<a class="botao botao-verde comprar-teste" href="https://nexastore-homologacao.onrender.com/simular-compra/?item=${encodeURIComponent(produto.id)}">Simular compra <span aria-hidden="true">→</span></a>`
       : "";
     const fonte = produto.fonte
-      ? `<a class="texto-link fonte-produto" href="${html(produto.fonte)}">Abrir ficha no site de referência <span aria-hidden="true">→</span></a>`
+      ? `<a class="texto-link fonte-produto" href="${html(produto.fonte)}" rel="noreferrer noopener">Abrir ficha no site de referência <span aria-hidden="true">→</span></a>`
       : "";
     area.innerHTML = `<nav class="caminho" aria-label="Localização">
       <a href="./">Início</a> <span aria-hidden="true">/</span> <a href="${lista(categoria.id)}">${html(categoria.nome)}</a>
     </nav>
     <div class="produto-layout">
-      <figure class="produto-foto"><img src="${image(produto.imagem)}" alt="${produto.referencia ? 'Imagem ilustrativa da categoria' : 'Imagem conceitual de ' + html(produto.nome)}"><figcaption>${fototipo}</figcaption></figure>
+      <figure class="produto-foto${produto.oferta ? " imagem-oferta" : ""}"><img src="${image(produto.imagem)}" width="360" height="360" alt=""><figcaption>${fototipo}</figcaption></figure>
       <div class="produto-copy">
         <p class="sobretitulo">${html(categoria.nome)}</p><h1>${html(produto.nome)}</h1>
         ${produto.frase ? `<p class="produto-frase">${html(produto.frase)}</p>` : ""}
@@ -201,19 +216,20 @@
         <p class="produto-descricao">${html(produto.descricao)}</p>
         <dl class="especificacoes">
           <div><dt>Marca ou linha</dt><dd>${html(produto.marca)}</dd></div>
-          <div><dt>Vendedor</dt><dd>${vendedor}</dd></div>
+          ${produto.oferta ? `<div><dt>Comprar em</dt><dd>${vendedor}</dd></div>` : ""}
           ${produto.material ? `<div><dt>Material</dt><dd>${html(produto.material)}</dd></div>` : ""}
           <div><dt>${modelo}</dt><dd>${html(produto.medidas)}</dd></div>
           ${produto.cor ? `<div><dt>Cor</dt><dd>${html(produto.cor)}</dd></div>` : ""}
         </dl>
         ${fonte}
+        ${comprar}
         ${comprarTeste}
         <button class="botao botao-contorno salvar-detalhe" type="button" data-favorito="${html(produto.id)}">
           <span data-coracao aria-hidden="true">♡</span><span data-texto-favorito>Salvar produto</span>
         </button>
-        <p class="produto-nota">${produto.referencia
-          ? "Item pesquisado. Vendedor, fornecimento sem estoque e disponibilidade estão em avaliação."
-          : "Em pré-lançamento. A compra será liberada depois da confirmação de disponibilidade e entrega."}</p>
+        <p class="produto-nota">${produto.oferta
+          ? "Preço consultado em 12/12/2026. Confirme preço, estoque, frete e condições de troca na loja."
+          : "Item em avaliação para o catálogo."}</p>
       </div>
     </div>`;
     grade(document.querySelector("#relacionados"), dados.produtos.filter((p) => p.id !== produto.id && p.categoria === produto.categoria), "Explore outras categorias");
@@ -241,6 +257,12 @@
   });
 
   const menus = [...document.querySelectorAll("[data-menu]")];
+  const menuMarcas = document.querySelector("[href='marcas.html']")?.closest("[data-menu]")?.querySelector(".menu-cascata");
+  if (menuMarcas) {
+    const destaques = [...new Set(dados.produtos.filter((produto) => produto.oferta).map((produto) => produto.marca))].slice(0, 7);
+    menuMarcas.insertAdjacentHTML("beforeend", destaques.map((marca) =>
+      `<a href="catalogo.html?marca=${encodeURIComponent(marca)}">${html(marca)}</a>`).join(""));
+  }
   menus.forEach((menu) => {
     menu.addEventListener("toggle", () => {
       if (menu.open) menus.filter((outro) => outro !== menu).forEach((outro) => outro.open = false);

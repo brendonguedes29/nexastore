@@ -1,0 +1,160 @@
+:root {
+  --creme: #f6f6f2;
+  --tinta: #202623;
+  --verde: #164b3b;
+  --barro: #1c5e49;
+  --cinza: #555e58;
+  --borda: #dce1da;
+  --serif: system-ui, sans-serif;
+}
+
+h1, h2, h3 { font-weight: 730; letter-spacing: -.037em; }
+.miolo { width: min(1192px, calc(100% - 56px)); }
+.barra-site { box-shadow: none; }
+.barra-topo { min-height: 69px; gap: 28px; }
+.logo { color: #173629; font-size: 2.24rem; }
+.logo i { color: #a45a1b; }
+.busca-topo { border-color: var(--borda); background: #f7f8f5; border-radius: 7px; }
+.busca-topo input { padding: 11px 13px; }
+.link-salvos b { background: #e8efe7; color: var(--verde); }
+.menu-site { gap: 26px; min-height: 40px; }
+.menu-site > a, .menu-grupo > summary { color: #303934; }
+.menu-grupo[open] > summary, .menu-grupo > summary:hover,
+.menu-cascata a:hover, .menu-cascata .menu-todos { background: #eef3ec; color: var(--verde); }
+.conteudo { padding-block: 22px 42px; }
+
+.abertura {
+  min-height: 112px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 22px;
+  padding: 22px 28px;
+  border-radius: 9px;
+  background: #e9eee2;
+  border: 1px solid #dfe5d8;
+  color: #203a2f;
+}
+.abertura h1 { font-size: clamp(1.55rem, 3.4vw, 2.55rem); line-height: 1.12; }
+.abertura p { margin-top: 5px; color: #47574a; font-size: .96rem; }
+.abertura .botao { flex: none; background: #fff; color: var(--verde); border-color: #cbd7c9; }
+.abertura .botao:hover, .detalhes-link:hover { background: #e5efe7; }
+.atalhos { display: flex; flex-wrap: wrap; gap: 7px; margin: 17px 0 26px; }
+.atalhos a {
+  color: #323d34;
+  background: #fff;
+  border: 1px solid var(--borda);
+  border-radius: 6px;
+  font-weight: 630;
+  font-size: .82rem;
+  text-decoration: none;
+  padding: 7px 11px;
+}
+.atalhos a:hover { border-color: #8ba99a; color: var(--verde); }
+.seccao.produtos-home { margin-top: 0; padding-top: 0; }
+.sec-top { margin-bottom: 14px; }
+.sec-top h2 { font-size: clamp(1.37rem, 2.3vw, 1.95rem); }
+.texto-link { color: var(--verde); }
+.grade { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.card { display: flex; flex-direction: column; border-radius: 9px; box-shadow: none; }
+.card:hover { border-color: #a6b5aa; }
+.card-midia { display: block; overflow: hidden; background: #f0eee9; }
+.card-midia img { width: 100%; height: clamp(130px, 14vw, 175px); object-fit: cover; object-position: center; }
+.card-midia.imagem-oferta img { object-fit: contain; }
+.card-info { display: flex; flex: 1; flex-direction: column; padding: 12px; }
+.card .vendedor { font-size: .73rem; color: var(--cinza); }
+.card h3 { font-size: clamp(.95rem, 1.5vw, 1.12rem); line-height: 1.18; margin: 4px 0 6px; letter-spacing: -.025em; }
+.card-descricao { font-size: .82rem; color: var(--cinza); line-height: 1.34; margin-bottom: 10px; }
+.card-preco { margin: auto 0 8px; min-height: 28px; gap: 5px; }
+.card-preco strong, .produto-preco strong { color: #205b43; }
+.card-preco strong { font-size: 1.25rem; letter-spacing: -.035em; }
+.card-preco small { font-size: .69rem; }
+.coracao { background: #fff; border-color: #dedfd6; color: var(--verde); }
+.oferta-link, .detalhes-link {
+  min-height: 41px;
+  border-radius: 6px;
+  gap: 5px;
+  font-size: .8rem;
+  padding: 7px 8px;
+  text-align: center;
+}
+.oferta-link { background: var(--verde); color: #fff; }
+.oferta-link:hover { background: #22654e; }
+.detalhes-link { border-color: #cbd7ce; color: var(--verde); }
+.cabecalho-pagina { padding-block: 10px 15px; }
+.cabecalho-pagina h1, #detalhe-produto h1 { font-size: clamp(1.75rem, 4vw, 2.9rem); }
+.filtros { background: #eef1ea; border-color: var(--borda); border-radius: 8px; padding: 12px; }
+.filtros input, .filtros select { border-color: #c7d1c7; border-radius: 6px; }
+.link-botao {
+  border: 1px solid #cbd7ce;
+  border-radius: 6px;
+  padding: 5px 10px;
+  color: var(--verde);
+  background: #fff;
+  text-decoration: none;
+}
+.link-botao:hover { background: #e5efe7; }
+.produto-layout { grid-template-columns: minmax(0, 360px) minmax(0, 1fr); gap: 30px; }
+.produto-foto { border-color: var(--borda); background: #f0eee9; }
+.produto-foto img { width: 100%; height: auto; aspect-ratio: 1; object-fit: contain; }
+.produto-copy { padding-top: 0; }
+.produto-copy .oferta-link { min-height: 45px; margin-top: 10px; padding-inline: 15px; }
+.produto-copy .salvar-detalhe { margin-top: 10px; }
+.rodape { background: #193e32; color: #fff; }
+.rodape .logo { color: #fff; }
+.rodape .logo i { color: #ffcc84; }
+
+@media (max-width: 950px) {
+  .grade { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 700px) {
+  .miolo { width: calc(100% - 28px); }
+  .barra-topo { min-height: auto; gap: 6px 12px; }
+  .menu-site { justify-content: space-between; gap: 4px; }
+  .menu-site > a, .menu-grupo > summary { font-size: .75rem; }
+  .grade { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+  .card-info { padding: 9px; }
+  .card-midia img { height: clamp(108px, 31vw, 155px); }
+  .coracao { width: 34px; height: 34px; top: 6px; right: 6px; }
+  .produto-layout { grid-template-columns: 1fr; gap: 17px; }
+  .produto-foto { max-width: 300px; }
+}
+@media (max-width: 440px) {
+  .abertura { padding: 12px 14px; min-height: auto; align-items: flex-start; flex-direction: column; gap: 9px; }
+  .abertura h1 { font-size: clamp(1.27rem, 5.8vw, 1.55rem); }
+  .abertura p { font-size: .82rem; }
+  .sec-top { align-items: flex-end; flex-direction: row; }
+  .sec-top .texto-link { flex: none; font-size: .8rem; }
+  .abertura .botao { min-height: 36px; padding: 6px 9px; }
+  .atalhos { margin: 12px 0 21px; gap: 5px; }
+  .atalhos a { font-size: .77rem; padding: 5px 6px; }
+  .conteudo { padding-top: 13px; }
+  .card-descricao { font-size: .77rem; }
+  .card .oferta-link { font-size: .73rem; }
+}
+.foto-ilustrativa {
+  position: absolute;
+  bottom: 4px;
+  left: 5px;
+  color: #454741;
+  background: #fffffff1;
+  border-radius: 3px;
+  font-size: .6rem;
+  padding: 2px 4px;
+}
+.icone-externo {
+  position: relative;
+  width: 7px;
+  height: 7px;
+  border-top: 1.5px solid currentColor;
+  border-right: 1.5px solid currentColor;
+  flex: none;
+  margin-left: 2px;
+}
+.icone-externo::before {
+  content: "";
+  position: absolute;
+  inset: 3px -1px auto;
+  border-top: 1.5px solid currentColor;
+  transform: rotate(-45deg);
+}
