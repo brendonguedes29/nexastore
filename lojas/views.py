@@ -1,3 +1,9 @@
+import hashlib
+import hmac
+import os
+from django.views.decorators.csrf import ensure_csrf_cookie
+from produtos.models import Expedicao, OfertaDimona
+from produtos.dimona import Dimona, disponivel
 from datetime import timedelta
 from decimal import Decimal
 from uuid import uuid4
@@ -199,7 +205,7 @@ def home(request):
     primeira_loja = Loja.objects.order_by("id").first()
 
     if primeira_loja:
-        return redirect("loja_view", slug=primeira_loja.slug)
+        return redirect("loja", slug=primeira_loja.slug)
 
     return redirect("login_loja")
 
@@ -293,41 +299,40 @@ def baixar_estoque_do_pedido(pedido):
     )
 
 @transaction.atomic
-def confirmar_pagamento_por_referencia(referencia):
-    pedidos = Pedido.objects.filter(referencia_pagamento=referencia)
-
-    if not pedidos.exists():
-        print("CONFIRMACAO PRODUTO PIX: nenhum pedido encontrado para", referencia)
+def confirmar_pagamento_por_referencia(referencia, pagamento):
+    if not referencia or pagamento.get("external_reference") != referencia:
         return False
-
-    for pedido in pedidos:
-        try:
-            # 🚨 EVITA BAIXAR DUAS VEZES
-            if pedido.status_pagamento == "pago":
-                print(f"PEDIDO {pedido.id} já estava pago - ignorando")
-                continue
-
-            pedido.status_pagamento = "pago"
-            pedido.status = "aguardando_envio"
-            pedido.data_pagamento = timezone.now()
-            pedido.save()
-
-            print("CONFIRMACAO PRODUTO PIX: pedido confirmado", pedido.id)
-
-            try:
-                baixar_estoque_do_pedido(pedido)
-            except Exception as e:
-                print(f"ERRO AO BAIXAR ESTOQUE DO PEDIDO {pedido.id}: {e}")
-
-            try:
-                enviar_email_status_pedido(pedido)
-            except Exception as e:
-                print(f"ERRO AO ENVIAR EMAIL DO PEDIDO {pedido.id}: {e}")
-
-        except Exception as e:
-            print(f"ERRO AO CONFIRMAR PEDIDO {pedido.id}: {e}")
-
+    linhas = list(Pedido.objects.select_for_update().filter(
+        referencia_pagamento=referencia).order_by("produto_id", "pk"))
+    if not linhas or len({p.loja_id for p in linhas}) != 1:
+        return False
+    config = ConfigFrete.objects.filter(loja_id=linhas[0].loja_id, mp_connected=True).first()
+    total = sum(p.valor_total for p in linhas)
+    if (not config or not config.mp_user_id or str(pagamento.get("collector_id")) != config.mp_user_id
+            or pagamento.get("currency_id") != "BRL" or pagamento.get("status") != "approved"
+            or total <= 0 or Decimal(str(pagamento.get("transaction_amount", 0))) != total
+            or any(not p.mp_payment_id or p.mp_payment_id != str(pagamento.get("id")) for p in linhas)):
+        return False
+    for pedido in linhas:
+        if pedido.status_pagamento == "pago":
+            continue
+        pedido.produto = Produto.objects.select_for_update().get(pk=pedido.produto_id, loja_id=pedido.loja_id)
+        if pedido.quantidade < 1 or pedido.produto.estoque < pedido.quantidade:
+            raise ValueError("Pagamento requer conciliação de estoque")
+        baixar_estoque_do_pedido(pedido)
+        pedido.status_pagamento = "pago"
+        pedido.status = "aguardando_envio"
+        pedido.data_pagamento = timezone.now()
+        pedido.save()
+        oferta = OfertaDimona.objects.filter(produto=pedido.produto, loja=pedido.loja).first()
+        if pedido.comprador and pedido.comprador.usuario.email:
+            transaction.on_commit(lambda p=pedido: enviar_email(
+                p.comprador.usuario.email, f"Pagamento confirmado • pedido {p.pk}",
+                "<p>Pagamento confirmado. Acompanhe a entrega em Meus pedidos.</p>"), robust=True)
+        if oferta:
+            Expedicao.objects.get_or_create(pedido=pedido, defaults={"sku": oferta.sku, "arte": oferta.arte})
     return True
+
 
 @login_required
 def logout_loja(request):
@@ -351,13 +356,28 @@ def root_view(request):
     if getattr(request, "loja", None):
         return loja_view(request)
 
+    slug = os.getenv("NEXA_LOJA")
+    if slug:
+        return loja_view(request, slug)
     return landing_page(request)
 
-def loja_view(request):
-    # O antigo storefront foi reaproveitado como Portal da Empresa.
-    # As rotas comerciais antigas continuam preservadas para compatibilidade.
-    from gestao.views import portal_empresa
-    return portal_empresa(request)
+def loja_view(request, slug=None):
+    loja = getattr(request, "loja", None)
+    if not loja and slug:
+        loja = get_object_or_404(Loja, slug=slug)
+    if not loja or not loja.ativa or (slug and slug != loja.slug):
+        return HttpResponse("Loja indisponível.", status=404)
+    request.session["ultima_loja_slug"] = loja.slug
+    busca = request.GET.get("q", "").strip()[:100]
+    produtos = Produto.objects.filter(loja=loja, ativo=True, estoque__gt=0).select_related("oferta")
+    if busca:
+        produtos = produtos.filter(nome__icontains=busca)
+    itens = [p for p in produtos.order_by("-em_destaque", "nome")
+             if not hasattr(p, "oferta") or disponivel(p.oferta, 1)]
+    return render(request, "vitrine.html", {"loja": loja, "produtos": itens, "busca": busca,
+                  "comprador_logado": get_comprador_logado(request, loja),
+                  "total_itens_carrinho": total_itens_carrinho(request)})
+
 
 def login_comprador(request, slug):
     loja = get_object_or_404(Loja, slug=slug)
@@ -389,13 +409,9 @@ def login_comprador(request, slug):
                     login(request, user)
                     request.session["ultima_loja_slug"] = loja.slug
 
-                    if loja.dominio and loja.dominio not in [
-                        "nexastoreofficial.com.br",
-                        "www.nexastoreofficial.com.br",
-                    ]:
-                        return redirect(f"https://{loja.dominio}")
-                    else:
-                        return redirect(f"https://{loja.slug}.nexastoreofficial.com.br")
+                    if request.session.get("carrinho"):
+                        return redirect("checkout")
+                    return redirect("loja", slug=loja.slug)
 
                 erro = "Sua conta não está vinculada a esta loja."
 
@@ -713,6 +729,13 @@ def checkout(request, slug=None):
                 print("PRODUTO NÃO ENCONTRADO NO CHECKOUT:", produto_id_int)
                 continue
 
+            if produto.estoque < quantidade or not loja.ativa:
+                return HttpResponse("Quantidade indisponível.", status=409)
+            if hasattr(produto, "oferta"):
+                if not disponivel(produto.oferta, quantidade):
+                    return HttpResponse("Estoque em atualização.", status=409)
+                if os.getenv("DIMONA_CHECKOUT") != "1":
+                    return HttpResponse("Produto em pré-lançamento.", status=409)
             carrinho_corrigido[str(produto_id_int)] = quantidade
 
             subtotal = produto.preco * quantidade
@@ -807,6 +830,9 @@ def checkout(request, slug=None):
                         "config_frete": config_frete,
                     })
 
+            drop = any(hasattr(i["produto"], "oferta") for i in itens)
+            if drop and (retirada_na_loja or len(itens) > 1 or forma_pagamento not in ("pix", "cartao")):
+                return HttpResponse("Escolha entrega e um modelo por pedido.", status=409)
             if not retirada_na_loja:
                 if not all([rua_entrega, numero_entrega, cidade_entrega, estado_entrega]):
                     return render(request, "checkout.html", {
@@ -827,6 +853,23 @@ def checkout(request, slug=None):
                     retirada_na_loja=False,
                 )
 
+                if drop:
+                    if not bairro_entrega or not cep_entrega:
+                        return HttpResponse("Informe bairro e CEP.", status=400)
+                    try:
+                        opcoes = Dimona(loja).fretes(cep_entrega, itens[0]["quantidade"])
+                        melhor = min(opcoes, key=lambda x: Decimal(str(x["value"])))
+                        frete = Decimal(str(melhor["value"]))
+                        if not frete.is_finite() or frete < 0:
+                            raise ValueError
+                        cotacao = f'{melhor["delivery_method_id"]}-{frete}-{total_geral}'
+                    except (ValueError, KeyError, TypeError, requests.RequestException):
+                        return HttpResponse("Frete indisponível. Tente novamente.", status=503)
+                    if request.POST.get("cotacao") != cotacao:
+                        return render(request, "cotacao.html", {
+                            "dados": [(k,v) for k,v in request.POST.items() if k not in ("csrfmiddlewaretoken","cotacao")],
+                            "cotacao": cotacao, "frete": frete, "opcao": melhor, "total": subtotal_geral + frete})
+                    observacao = f'Dimona {melhor["delivery_method_id"]} | {observacao}'
                 if frete is None:
                     return render(request, "checkout.html", {
                         "erro": "Não foi possível calcular o frete para essa entrega. Verifique a cidade/estado informados ou configure o frete da loja.",
@@ -845,24 +888,28 @@ def checkout(request, slug=None):
 
             referencia_pagamento = uuid4().hex[:20].upper()
 
-            for item in itens:
-                Pedido.objects.create(
-                    produto=item["produto"],
-                    loja=loja,
-                    comprador=comprador,
-                    nome_cliente=nome_cliente,
-                    telefone=telefone,
-                    endereco="",
-                    forma_pagamento=forma_pagamento,
-                    tipo_cartao=tipo_cartao,
-                    observacao=observacao,
-                    valor_frete=frete,
-                    valor_total=item["subtotal"] + frete,
-                    status_pagamento="aguardando",
-                    referencia_pagamento=referencia_pagamento,
-                    quantidade=item["quantidade"],
-                    status="pendente",
-                )
+            with transaction.atomic():
+                for indice, item in enumerate(itens):
+                    Pedido.objects.create(
+                        produto=item["produto"],
+                        loja=loja,
+                        comprador=comprador,
+                        nome_cliente=nome_cliente,
+                        telefone=telefone,
+                        endereco="",
+                        forma_pagamento=forma_pagamento,
+                        tipo_cartao=tipo_cartao,
+                        observacao=observacao,
+                        cep_entrega=cep_entrega, rua_entrega=rua_entrega, numero_entrega=numero_entrega,
+                        complemento_entrega=complemento_entrega, bairro_entrega=bairro_entrega,
+                        cidade_entrega=cidade_entrega, estado_entrega=estado_entrega,
+                        valor_frete=frete if indice == 0 else 0,
+                        valor_total=item["subtotal"] + (frete if indice == 0 else 0),
+                        status_pagamento="aguardando",
+                        referencia_pagamento=referencia_pagamento,
+                        quantidade=item["quantidade"],
+                        status="pendente",
+                    )
 
             request.session["carrinho"] = {}
             request.session.modified = True
@@ -882,12 +929,12 @@ def checkout(request, slug=None):
     except Exception as e:
         print("ERRO CHECKOUT:")
         print(traceback.format_exc())
-        return HttpResponse(f"Erro interno no checkout: {e}", status=500)
+        return HttpResponse("Não foi possível finalizar o pedido.", status=500)
 
 @login_required
+@ensure_csrf_cookie
 def pagina_pagamento(request, referencia):
-    pedidos_lista = Pedido.objects.filter(
-        referencia_pagamento=referencia
+    pedidos_lista = Pedido.objects.filter(comprador__usuario=request.user, referencia_pagamento=referencia
     ).order_by("id")
 
     if not pedidos_lista.exists():
@@ -926,8 +973,7 @@ def pagina_pagamento(request, referencia):
 
 @login_required
 def pagina_pagamento_cartao(request, referencia):
-    pedidos_lista = Pedido.objects.filter(
-        referencia_pagamento=referencia
+    pedidos_lista = Pedido.objects.filter(comprador__usuario=request.user, referencia_pagamento=referencia
     ).order_by("id")
 
     if not pedidos_lista.exists():
@@ -968,7 +1014,7 @@ def pagina_pagamento_cartao(request, referencia):
     })
 @login_required
 def status_pagamento(request, referencia):
-    pedidos = Pedido.objects.filter(referencia_pagamento=referencia).order_by("id")
+    pedidos = Pedido.objects.filter(comprador__usuario=request.user, referencia_pagamento=referencia).order_by("id")
 
     if not pedidos.exists():
         return JsonResponse({"ok": False, "erro": "Pedido não encontrado"}, status=404)
@@ -1015,15 +1061,15 @@ def status_pagamento(request, referencia):
                 print("STATUS PAGAMENTO PRODUTO:", referencia, status_mp)
 
                 if status_mp == "approved":
-                    confirmar_pagamento_por_referencia(referencia)
+                    confirmar_pagamento_por_referencia(referencia, pagamento)
 
                 elif status_mp in ["pending", "in_process"]:
-                    Pedido.objects.filter(referencia_pagamento=referencia).update(
+                    Pedido.objects.filter(referencia_pagamento=referencia).exclude(status_pagamento="pago").update(
                         status_pagamento="confirmacao"
                     )
 
                 elif status_mp in ["rejected", "cancelled"]:
-                    Pedido.objects.filter(referencia_pagamento=referencia).update(
+                    Pedido.objects.filter(referencia_pagamento=referencia).exclude(status_pagamento="pago").update(
                         status_pagamento="recusado"
                     )
 
@@ -1045,12 +1091,14 @@ def status_pagamento(request, referencia):
 
 @login_required
 def pagamento_sucesso(request, referencia):
-    pedidos = Pedido.objects.filter(referencia_pagamento=referencia).order_by("id")
+    pedidos = Pedido.objects.filter(comprador__usuario=request.user, referencia_pagamento=referencia).order_by("id")
 
     if not pedidos.exists():
         return redirect("home")
 
     pedido = pedidos.first()
+    if pedido.status_pagamento != "pago":
+        return redirect("pagina_pagamento", referencia=referencia)
 
     return render(request, "pagamento_sucesso.html", {
         "pedido": pedido,
@@ -1757,7 +1805,10 @@ def alterar_status_pedido(request, pedido_id, novo_status):
     pedido.status = novo_status
     pedido.save()
 
-    enviar_email_status_pedido(pedido)
+    if pedido.comprador and pedido.comprador.usuario.email:
+        transaction.on_commit(lambda: enviar_email(
+            pedido.comprador.usuario.email, f"Pedido {pedido.pk}",
+            f"<p>Seu pedido está com o status {pedido.get_status_display()}.</p>"), robust=True)
 
     return redirect("pedidos")
 
@@ -2252,148 +2303,37 @@ def callback_mercadopago(request):
 
 @csrf_exempt
 def webhook_mercadopago(request):
-    print("=== WEBHOOK PRODUTO RECEBIDO ===")
-    print("METHOD:", request.method)
-    print("GET:", request.GET.dict())
-    print("BODY RAW:", request.body.decode("utf-8", errors="ignore"))
-
+    segredo = os.environ.get("MP_WEBHOOK_SECRET")
+    if not segredo:
+        return JsonResponse({"ok": False}, status=503)
+    pid = request.GET.get("data.id", "")
+    rid = request.headers.get("x-request-id", "")
+    assinatura = dict(parte.strip().split("=", 1) for parte in
+                      request.headers.get("x-signature", "").split(",") if "=" in parte)
+    ts = assinatura.get("ts", "")
+    manifesto = f"id:{pid};request-id:{rid};ts:{ts};"
+    esperado = hmac.new(segredo.encode(), manifesto.encode(), hashlib.sha256).hexdigest()
+    if (request.method != "POST" or not pid.isdecimal() or not rid or not ts.isdecimal()
+            or not hmac.compare_digest(esperado, assinatura.get("v1", ""))):
+        return JsonResponse({"ok": False}, status=403)
+    pedido = Pedido.objects.filter(mp_payment_id=pid).first()
+    if not pedido:
+        return JsonResponse({"ok": False}, status=503)
+    config = ConfigFrete.objects.filter(loja=pedido.loja, mp_connected=True).first()
+    if not config or not config.mp_access_token:
+        return JsonResponse({"ok": False}, status=503)
     try:
-        payment_id = None
-        referencia = None
-        body_data = {}
+        resp = requests.get(f"https://api.mercadopago.com/v1/payments/{pid}",
+                            headers={"Authorization": f"Bearer {config.mp_access_token}"}, timeout=15)
+        resp.raise_for_status()
+        pagamento = resp.json()
+        if pagamento.get("status") == "approved":
+            if not confirmar_pagamento_por_referencia(pedido.referencia_pagamento, pagamento):
+                return JsonResponse({"ok": False}, status=409)
+        return JsonResponse({"ok": True})
+    except (ValueError, requests.RequestException, ArithmeticError):
+        return JsonResponse({"ok": False}, status=503)
 
-        if request.GET:
-            payment_id = request.GET.get("data.id") or request.GET.get("id")
-
-        if not payment_id:
-            try:
-                body_data = json.loads(request.body.decode("utf-8") or "{}")
-                print("BODY JSON:", body_data)
-
-                payment_id = (
-                    body_data.get("data", {}).get("id")
-                    or body_data.get("id")
-                )
-            except Exception as e:
-                print("ERRO AO LER JSON DO WEBHOOK:", str(e))
-                body_data = {}
-
-        print("PAYMENT_ID:", payment_id)
-
-        if not payment_id:
-            return JsonResponse({"ok": True, "msg": "sem payment_id"}, status=200)
-
-        # tenta obter referência do body, se vier
-        try:
-            referencia = (
-                body_data.get("external_reference")
-                or body_data.get("data", {}).get("external_reference")
-            )
-        except Exception:
-            referencia = None
-
-        pedido = None
-
-        # tenta localizar pedido pela referência
-        if referencia:
-            pedido = Pedido.objects.filter(
-                referencia_pagamento=referencia
-            ).order_by("id").first()
-
-        # se não encontrou, tenta localizar pelo mp_payment_id
-        if not pedido:
-            pedido = Pedido.objects.filter(
-                mp_payment_id=str(payment_id)
-            ).order_by("id").first()
-
-        if not pedido:
-            print("WEBHOOK PRODUTO: pedido não encontrado por referência nem mp_payment_id")
-            return JsonResponse({"ok": True, "msg": "pedido nao encontrado"}, status=200)
-
-        config = ConfigFrete.objects.filter(loja=pedido.loja).first()
-
-        if not config or not config.mp_connected or not config.mp_access_token:
-            print("WEBHOOK PRODUTO: loja sem configuração MP válida", pedido.loja_id)
-            return JsonResponse({"ok": True, "msg": "loja sem configuracao mp"}, status=200)
-
-        response = requests.get(
-            f"https://api.mercadopago.com/v1/payments/{payment_id}",
-            headers={
-                "Authorization": f"Bearer {config.mp_access_token}"
-            },
-            timeout=20
-        )
-
-        print("WEBHOOK CONSULTA STATUS:", response.status_code)
-        print("WEBHOOK CONSULTA RAW:", response.text)
-
-        if response.status_code != 200:
-            return JsonResponse({"ok": True, "msg": "pagamento nao encontrado"}, status=200)
-
-        pagamento = response.json()
-        status_mp = pagamento.get("status")
-        referencia_mp = pagamento.get("external_reference")
-
-        print("STATUS PAGAMENTO PRODUTO:", status_mp)
-        print("REFERENCIA PAGAMENTO PRODUTO:", referencia_mp)
-
-        # atualiza mp_payment_id nos pedidos da referência retornada pelo MP
-        if referencia_mp:
-            Pedido.objects.filter(referencia_pagamento=referencia_mp).update(
-                mp_payment_id=str(payment_id)
-            )
-
-            if status_mp == "approved":
-                confirmar_pagamento_por_referencia(referencia_mp)
-                print("PAGAMENTO PRODUTO CONFIRMADO COM SUCESSO:", referencia_mp)
-
-            elif status_mp in ["pending", "in_process"]:
-                Pedido.objects.filter(referencia_pagamento=referencia_mp).update(
-                    status_pagamento="confirmacao"
-                )
-                print("PAGAMENTO PRODUTO EM ANALISE:", referencia_mp)
-
-            elif status_mp in ["rejected", "cancelled"]:
-                Pedido.objects.filter(referencia_pagamento=referencia_mp).update(
-                    status_pagamento="recusado"
-                )
-                print("PAGAMENTO PRODUTO RECUSADO/CANCELADO:", referencia_mp)
-
-            else:
-                print("STATUS NÃO TRATADO NO WEBHOOK:", status_mp)
-
-            return JsonResponse({"ok": True}, status=200)
-
-        # fallback: se não vier external_reference do MP, usa o pedido localizado
-        Pedido.objects.filter(id=pedido.id).update(
-            mp_payment_id=str(payment_id)
-        )
-
-        if status_mp == "approved":
-            confirmar_pagamento_por_referencia(pedido.referencia_pagamento)
-            print("PAGAMENTO PRODUTO CONFIRMADO PELO FALLBACK:", pedido.referencia_pagamento)
-
-        elif status_mp in ["pending", "in_process"]:
-            Pedido.objects.filter(
-                referencia_pagamento=pedido.referencia_pagamento
-            ).update(status_pagamento="confirmacao")
-            print("PAGAMENTO PRODUTO EM ANALISE PELO FALLBACK:", pedido.referencia_pagamento)
-
-        elif status_mp in ["rejected", "cancelled"]:
-            Pedido.objects.filter(
-                referencia_pagamento=pedido.referencia_pagamento
-            ).update(status_pagamento="recusado")
-            print("PAGAMENTO PRODUTO RECUSADO/CANCELADO PELO FALLBACK:", pedido.referencia_pagamento)
-
-        else:
-            print("STATUS NÃO TRATADO NO FALLBACK:", status_mp)
-
-        return JsonResponse({"ok": True}, status=200)
-
-    except Exception as e:
-        print("ERRO WEBHOOK PRODUTO:", str(e))
-        print(traceback.format_exc())
-        return JsonResponse({"ok": True, "erro": str(e)}, status=200)
 
 @csrf_exempt
 def webhook_mercadopago_licenca(request):
@@ -2455,12 +2395,6 @@ def webhook_mercadopago_licenca(request):
 
 
 @login_required
-def simular_pagamento_aprovado(request, referencia):
-    confirmar_pagamento_por_referencia(referencia)
-    return redirect("painel_loja")
-
-
-@csrf_exempt
 def criar_pagamento_cartao(request):
     if request.method != "POST":
         return JsonResponse({"ok": False, "erro": "Método inválido."}, status=405)
@@ -2470,13 +2404,12 @@ def criar_pagamento_cartao(request):
 
         referencia = data.get("referencia")
         payload_front = data.get("payload", {})
-        transaction_amount = float(data.get("transaction_amount") or 0)
+
 
         if not referencia:
             return JsonResponse({"ok": False, "erro": "Referência não informada."}, status=400)
 
-        pedidos_lista = Pedido.objects.filter(
-            referencia_pagamento=referencia
+        pedidos_lista = Pedido.objects.filter(comprador__usuario=request.user, referencia_pagamento=referencia
         ).order_by("id")
 
         if not pedidos_lista.exists():
@@ -2501,8 +2434,7 @@ def criar_pagamento_cartao(request):
                 "redirect": f"/pagamento/{referencia}/sucesso/"
             })
 
-        if not transaction_amount or transaction_amount <= 0:
-            transaction_amount = total
+        transaction_amount = total
 
         if transaction_amount <= 0:
             return JsonResponse({
@@ -2581,10 +2513,8 @@ def criar_pagamento_cartao(request):
             return JsonResponse({
                 "ok": False,
                 "erro": "Resposta inválida do Mercado Pago.",
-                "raw": response.text
             }, status=400)
 
-        print("RESPOSTA MP CARTAO:", resposta)
 
         if response.status_code not in [200, 201]:
             mensagem_erro = (
@@ -2596,24 +2526,18 @@ def criar_pagamento_cartao(request):
             return JsonResponse({
                 "ok": False,
                 "erro": mensagem_erro,
-                "resposta_mp": resposta
             }, status=400)
 
         status_mp = resposta.get("status", "")
         mp_payment_id = str(resposta.get("id", ""))
 
-        Pedido.objects.filter(referencia_pagamento=referencia).update(
+        Pedido.objects.filter(referencia_pagamento=referencia).exclude(status_pagamento="pago").update(
             mp_payment_id=mp_payment_id
         )
 
         if status_mp == "approved":
-            Pedido.objects.filter(referencia_pagamento=referencia).update(
-                status_pagamento="pago",
-                status="aguardando_envio"
-            )
-
-            confirmar_pagamento_por_referencia(referencia)
-
+            if not confirmar_pagamento_por_referencia(referencia, resposta):
+                return JsonResponse({"ok": False, "erro": "Pagamento em análise."}, status=409)
             return JsonResponse({
                 "ok": True,
                 "status": "approved",
@@ -2621,7 +2545,7 @@ def criar_pagamento_cartao(request):
             })
 
         elif status_mp in ["pending", "in_process"]:
-            Pedido.objects.filter(referencia_pagamento=referencia).update(
+            Pedido.objects.filter(referencia_pagamento=referencia).exclude(status_pagamento="pago").update(
                 status_pagamento="confirmacao"
             )
 
@@ -2632,7 +2556,7 @@ def criar_pagamento_cartao(request):
             })
 
         elif status_mp in ["rejected", "cancelled"]:
-            Pedido.objects.filter(referencia_pagamento=referencia).update(
+            Pedido.objects.filter(referencia_pagamento=referencia).exclude(status_pagamento="pago").update(
                 status_pagamento="recusado"
             )
 
@@ -2647,14 +2571,12 @@ def criar_pagamento_cartao(request):
                 "status": status_mp,
                 "erro": mensagem_erro,
                 "payment_id": mp_payment_id,
-                "resposta_mp": resposta
             }, status=400)
 
         return JsonResponse({
             "ok": True,
             "status": status_mp,
             "payment_id": mp_payment_id,
-            "resposta_mp": resposta
         })
 
     except Exception as e:
@@ -2662,7 +2584,7 @@ def criar_pagamento_cartao(request):
         print(traceback.format_exc())
         return JsonResponse({"ok": False, "erro": str(e)}, status=500)
 
-@csrf_exempt
+@login_required
 def criar_pagamento_pix(request):
     if request.method != "POST":
         return JsonResponse({"ok": False, "erro": "Método inválido."}, status=405)
@@ -2674,8 +2596,7 @@ def criar_pagamento_pix(request):
         if not referencia:
             return JsonResponse({"ok": False, "erro": "Referência não informada."}, status=400)
 
-        pedidos_lista = Pedido.objects.filter(
-            referencia_pagamento=referencia
+        pedidos_lista = Pedido.objects.filter(comprador__usuario=request.user, referencia_pagamento=referencia
         ).order_by("id")
 
         if not pedidos_lista.exists():
@@ -2716,7 +2637,8 @@ def criar_pagamento_pix(request):
                     print("REFERENCIA PIX:", referencia)
 
                     if status_mp == "approved":
-                        confirmar_pagamento_por_referencia(referencia)
+                        if not confirmar_pagamento_por_referencia(referencia, pagamento):
+                            return JsonResponse({"ok": False}, status=409)
                         return JsonResponse({
                             "ok": True,
                             "ja_pago": True,
@@ -2726,13 +2648,13 @@ def criar_pagamento_pix(request):
                     elif status_mp in ["pending", "in_process"]:
                         Pedido.objects.filter(
                             referencia_pagamento=referencia
-                        ).update(status_pagamento="confirmacao")
+                        ).exclude(status_pagamento="pago").update(status_pagamento="confirmacao")
                         pedido_base.status_pagamento = "confirmacao"
 
                     elif status_mp in ["rejected", "cancelled"]:
                         Pedido.objects.filter(
                             referencia_pagamento=referencia
-                        ).update(status_pagamento="recusado")
+                        ).exclude(status_pagamento="pago").update(status_pagamento="recusado")
                         pedido_base.status_pagamento = "recusado"
 
             except Exception as e:
@@ -2796,16 +2718,13 @@ def criar_pagamento_pix(request):
             return JsonResponse({
                 "ok": False,
                 "erro": "Resposta inválida do Mercado Pago",
-                "raw": response.text
             }, status=400)
 
-        print("RESPOSTA CRIAR PIX:", resposta)
 
         if response.status_code not in [200, 201]:
             return JsonResponse({
                 "ok": False,
                 "erro": "Erro ao criar pagamento",
-                "resposta_mp": resposta
             }, status=400)
 
         point = resposta.get("point_of_interaction") or {}
@@ -2820,10 +2739,9 @@ def criar_pagamento_pix(request):
             return JsonResponse({
                 "ok": False,
                 "erro": "MP não retornou QR Code",
-                "resposta_mp": resposta
             }, status=400)
 
-        Pedido.objects.filter(referencia_pagamento=referencia).update(
+        Pedido.objects.filter(referencia_pagamento=referencia).exclude(status_pagamento="pago").update(
             mp_payment_id=mp_payment_id,
             mp_qr_code=qr_code,
             mp_qr_code_base64=qr_code_base64,
