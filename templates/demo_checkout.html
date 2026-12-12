@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Compra de teste | NexaStore</title>
+<style>
+:root{--navy:#14274a;--cobalt:#1946ad;--paper:#f3f6fb;--line:#d7e0ef;color:var(--navy);background:var(--paper);font:16px/1.55 system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0}a{color:var(--cobalt);text-underline-offset:.2em}h1,h2,p{margin:0}h1{font-size:clamp(2rem,5vw,3.2rem);line-height:1.05;letter-spacing:-.045em}h2{font-size:1.2rem}header{background:#fff;border-bottom:1px solid var(--line);padding:17px 0}
+.wrap{width:min(1000px,calc(100% - 34px));margin:auto}.logo{font-weight:850;font-size:1.55rem;text-decoration:none;letter-spacing:-.06em;color:var(--navy)}.logo i{color:var(--cobalt);font-style:normal}.intro{padding:32px 0 22px}.intro p{margin-top:9px}.kicker{color:var(--cobalt);font-weight:780;font-size:.76rem;text-transform:uppercase;letter-spacing:.12em}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}.card{border:1px solid var(--line);background:#fff;border-radius:15px;padding:23px}.card h2{margin-bottom:12px}form{display:grid;gap:13px}label{display:grid;gap:5px;font-weight:670;font-size:.92rem}select,button{font:inherit;padding:11px 12px;min-height:44px;border-radius:8px}select{border:1px solid #aebdd6;background:#fff;color:var(--navy)}button{border:0;background:var(--cobalt);color:white;font-weight:740;cursor:pointer}
+dl{margin:0 0 13px}dl div{display:flex;justify-content:space-between;gap:10px;border-block-end:1px solid var(--line);padding:10px 0}dd{margin:0;font-weight:720;white-space:nowrap}.total{font-size:1.1rem;color:var(--cobalt)}.nota{font-size:.87rem;color:#405578}.card p{margin-bottom:9px}.erro,.ok{padding:12px 15px;border-radius:8px;margin-bottom:14px;font-weight:660}.erro{background:#fff0ee;color:#882e24}.ok{background:#e8f6ef;color:#1a553d}
+.voltar{display:inline-block;margin:20px 0 42px}@media(max-width:690px){.grid{grid-template-columns:1fr}.card{padding:17px}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><a class="logo" href="https://nexastore-loja.onrender.com/">NexaStore<i>.</i></a></div></header>
+<main class="wrap">
+  <div class="intro"><p class="kicker">Ambiente de teste</p><h1>Experimente a finalização</h1>
+  <p>Use uma cidade de referência e veja a cotação da Dimona. O Mercado Pago usa dados fictícios e nenhuma cobrança é real.</p></div>
+  {% if erro %}<p class="erro" role="alert">{{ erro }}</p>{% endif %}
+  {% if resultado %}<p class="ok" role="status">{{ resultado }}</p>{% endif %}
+  <div class="grid">
+    <section class="card">
+      <h2>Produto e entrega</h2>
+      <form method="get">
+        <label>Produto
+          <select name="item">{% for codigo, dados_item in itens.items %}<option value="{{ codigo }}"{% if codigo == item %} selected{% endif %}>{{ dados_item.0 }}</option>{% endfor %}</select>
+        </label>
+        <label>Destino de exemplo
+          <select name="cidade">{% for codigo, dados_cidade in cidades.items %}<option value="{{ codigo }}"{% if codigo == cidade %} selected{% endif %}>{{ dados_cidade.0 }} · {{ dados_cidade.1 }}</option>{% endfor %}</select>
+        </label>
+        <button type="submit">Consultar frete</button>
+      </form>
+    </section>
+    <section class="card">
+      <h2>Resumo · {{ nome }}</h2>
+      <dl><div><dt>Produto · preço previsto</dt><dd>R$ {{ preco|floatformat:2 }}</dd></div>
+      {% if cotacao %}<div><dt>Frete · {{ cotacao.transportadora }}</dt><dd>R$ {{ cotacao.valor|floatformat:2 }}</dd></div>
+      <div class="total"><dt>Total no checkout</dt><dd>R$ {{ total|floatformat:2 }}</dd></div>{% endif %}</dl>
+      {% if cotacao %}
+      <p class="nota">Transporte cotado em {{ cotacao.dias }} dias úteis. A produção tem prazo separado, ainda em confirmação.</p>
+      <form method="post">{% csrf_token %}
+        <input type="hidden" name="item" value="{{ item }}"><input type="hidden" name="cidade" value="{{ cidade }}">
+        <label>Forma de pagamento
+          <select name="metodo"><option value="cartao">Cartão de teste</option><option value="pix">Pix de teste</option></select>
+        </label>
+        <button type="submit">Executar pagamento de teste</button>
+      </form>
+      {% endif %}
+    </section>
+  </div>
+  <a class="voltar" href="https://nexastore-loja.onrender.com/">Voltar à página inicial da NexaStore</a>
+</main>
+</body>
+</html>
