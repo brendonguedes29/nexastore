@@ -1,0 +1,79 @@
+:root {
+  --creme: #f2f5fa;
+  --branco: #ffffff;
+  --verde: #1a47ac;
+  --tinta: #172b4d;
+  --barro: #20499d;
+  --mostarda: #ffd369;
+  --cinza: #475977;
+  --borda: #d8e1ef;
+  --serif: system-ui, sans-serif;
+}
+h1,h2,h3 {font-weight: 810;letter-spacing:-.05em}
+.faixa {background:#183366;color:#fff;justify-content:space-between;padding-inline:max(15px,calc((100vw - 1240px) / 2))}
+.faixa a {color:#ecf1ff}
+.barra-site {box-shadow:0 5px 18px #1128580b;position:relative;z-index:2}
+.barra-topo {min-height:82px;grid-template-columns:minmax(130px,1fr) minmax(230px,660px) minmax(84px,1fr)}
+.logo {letter-spacing:-.085em;color:#142747}
+.logo i {color:#265bd0}
+.busca-topo {background:#f5f7fc;border-color:#c4d3ee;border-radius:10px}
+.busca-topo input {padding:13px 15px}
+.busca-topo button {flex-basis:53px}
+.link-salvos b {background:#e5edff;color:#174399}
+.menu-site {justify-content:flex-start;gap:clamp(14px,3vw,40px)}
+.menu-site > a,.menu-grupo > summary {font-weight:710;color:#253e64;padding-inline:7px}
+.menu-grupo {position:relative;display:flex;align-items:stretch}
+.menu-grupo > summary {list-style:none;display:flex;gap:8px;align-items:center;height:100%;font-size:.89rem;cursor:pointer}
+.menu-grupo > summary::-webkit-details-marker {display:none}
+.seta-menu {display:block;width:6px;height:6px;transform:translateY(-2px) rotate(45deg);border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor}
+.menu-grupo[open] .seta-menu {transform:translateY(2px) rotate(225deg)}
+.menu-grupo[open] > summary,.menu-grupo > summary:hover {color:#1946ad;background:#ebf1ff}
+.menu-cascata {position:absolute;z-index:3;top:100%;left:0;width:235px;background:#fff;border:1px solid var(--borda);border-radius:10px;box-shadow:0 10px 25px #152d5b25;padding:6px}
+.menu-cascata a {min-height:37px;padding:7px 11px;border:0;border-radius:6px}
+.menu-cascata a:hover {background:#edf3ff;color:#173a89}
+.menu-cascata .menu-todos {color:#1243a1;background:#f1f5ff}
+.vitrine-hero {border-radius:18px;background:#142e62;grid-template-columns:47% 53%;border:1px solid #c5d2e6}
+.hero-conteudo {padding:clamp(26px,4.6vw,69px)}
+.vitrine-hero h1 {font-size:clamp(2.7rem,5.2vw,5.5rem);line-height:1.02;letter-spacing:-.064em}
+.vitrine-hero h1 em {font-style:normal;font-weight:810;color:#ffe297}
+.hero-conteudo>p:not(.sobretitulo) {color:#eef3ff}
+.hero-acoes .texto-link {color:#eef3ff}
+.botao {border-radius:9px}
+.botao-creme {background:#ffda79;color:#172849}
+.botao-creme:hover {background:#ffe7a5}
+.guia-compra {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:16px}
+.guia-compra > div {display:flex;align-items:center;gap:11px;background:white;border:1px solid var(--borda);border-radius:12px;padding:14px}
+.guia-icone {display:grid;place-items:center;flex:0 0 35px;height:35px;border-radius:10px;background:#e9f0ff;color:#214d9f;font-size:.8rem;font-weight:800}
+.guia-compra strong {font-size:.9rem}.guia-compra p {font-size:.77rem;color:var(--cinza)}
+.seccao {padding-top:clamp(29px,5vw,57px)}
+.sec-top h2,.conheca-loja h2,.parcerias h2 {font-size:clamp(1.85rem,3.35vw,3.15rem)}
+.categoria {border:1px solid var(--borda);background:#fff;border-radius:13px}
+.categoria strong {font:760 clamp(1.16rem,2vw,1.72rem) system-ui,sans-serif;letter-spacing:-.045em}
+.categoria-cozinha {background:#fff4db}
+.card {border-radius:13px;box-shadow:0 6px 16px #1533600d}
+.card h3 {font-size:clamp(1.1rem,1.65vw,1.48rem);line-height:1.15}
+.card-midia {background:#e7ecf7}
+.card-preco strong,.produto-preco strong {color:#1946ad}
+.conheca-loja {background:#e4eeff;border-color:#cbdaf6;border-radius:14px}
+.loja-logo {background:#244ca0}.marca-card {background:#fff;border-radius:10px}
+.rodape {background:#11274c;color:#edf2ff}
+.rodape .logo i {color:#ffd369}.rodape .logo {color:#edf2ff}
+.comprar-teste {margin-right:8px;margin-bottom:8px}
+.fonte-produto {display:block}
+@media(max-width:760px){
+ .faixa {justify-content:center}
+ .barra-topo {grid-template-columns:1fr auto;min-height:0;gap:9px}
+ .menu-site {gap:5px;justify-content:space-between}
+ .menu-site > a,.menu-grupo > summary {font-size:.77rem;padding-inline:4px}
+ .menu-grupo > summary {gap:4px}
+ .menu-cascata {width:min(222px,68vw)}
+ .menu-grupo:nth-of-type(2) .menu-cascata {left:auto;right:-30px}
+ .vitrine-hero {grid-template-columns:1fr;border-radius:13px}
+ .hero-conteudo {min-height:0;padding:25px 17px}
+ .vitrine-hero h1 {font-size:clamp(2.47rem,9.25vw,4.1rem)}
+ .guia-compra {grid-template-columns:1fr;gap:7px;margin-top:10px}
+ .guia-compra > div {padding:8px 10px;gap:9px}
+ .guia-icone {flex-basis:28px;height:28px;font-size:.72rem}
+ .categoria strong {font-size:clamp(.94rem,4vw,1.3rem)}
+ .card h3 {font-size:clamp(1rem,4.1vw,1.4rem)}
+}

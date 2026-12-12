@@ -182,8 +182,12 @@
     const fototipo = produto.referencia ? "Imagem da categoria. Não representa o modelo." : "Imagem conceitual";
     const modelo = produto.referencia ? "Modelo ou referência" : "Medidas";
     const vendedor = loja ? `<a href="${paginaLoja(loja.id)}">${html(loja.nome)}</a>` : "A confirmar";
+    const podeTestar = loja?.id === "nexastore" && ["trajeto-m", "horizonte-g"].includes(produto.id);
+    const comprarTeste = podeTestar
+      ? `<a class="botao botao-verde comprar-teste" href="https://nexastore-homologacao.onrender.com/simular-compra/?item=${encodeURIComponent(produto.id)}">Simular compra <span aria-hidden="true">→</span></a>`
+      : "";
     const fonte = produto.fonte
-      ? `<a class="texto-link fonte-produto" href="${html(produto.fonte)}">Ver ficha na fonte pesquisada <span aria-hidden="true">→</span></a>`
+      ? `<a class="texto-link fonte-produto" href="${html(produto.fonte)}">Abrir ficha no site de referência <span aria-hidden="true">→</span></a>`
       : "";
     area.innerHTML = `<nav class="caminho" aria-label="Localização">
       <a href="./">Início</a> <span aria-hidden="true">/</span> <a href="${lista(categoria.id)}">${html(categoria.nome)}</a>
@@ -203,7 +207,8 @@
           ${produto.cor ? `<div><dt>Cor</dt><dd>${html(produto.cor)}</dd></div>` : ""}
         </dl>
         ${fonte}
-        <button class="botao botao-verde salvar-detalhe" type="button" data-favorito="${html(produto.id)}">
+        ${comprarTeste}
+        <button class="botao botao-contorno salvar-detalhe" type="button" data-favorito="${html(produto.id)}">
           <span data-coracao aria-hidden="true">♡</span><span data-texto-favorito>Salvar produto</span>
         </button>
         <p class="produto-nota">${produto.referencia
@@ -233,6 +238,24 @@
       renderSalvos();
       document.querySelector("#salvos-titulo").focus();
     } else atualizarMarcadores();
+  });
+
+  const menus = [...document.querySelectorAll("[data-menu]")];
+  menus.forEach((menu) => {
+    menu.addEventListener("toggle", () => {
+      if (menu.open) menus.filter((outro) => outro !== menu).forEach((outro) => outro.open = false);
+    });
+  });
+  document.addEventListener("pointerdown", (evento) => {
+    menus.filter((menu) => !menu.contains(evento.target)).forEach((menu) => menu.open = false);
+  });
+  document.addEventListener("keydown", (evento) => {
+    if (evento.key !== "Escape") return;
+    const menuAberto = menus.find((menu) => menu.open);
+    if (menuAberto) {
+      menuAberto.open = false;
+      menuAberto.querySelector("summary").focus();
+    }
   });
 
   const telas = { home: renderHome, catalogo: renderCatalogo, marcas: renderMarcas, lojas: renderLojas,
