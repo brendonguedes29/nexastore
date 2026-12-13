@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="description" content="Explore a seleção da NexaStore por produto, categoria e loja.">
+  <meta name="description" content="Guias e seleções de tecnologia, casa, beleza e leitura. Compare os produtos e consulte o preço na loja indicada.">
   <meta name="theme-color" content="#21382f">
-  <title>NexaStore | Moda, eletrônicos e utilidades</title>
+  <title>NexaStore | Tecnologia, casa e beleza</title>
   <link rel="icon" href="img/nexa.svg" type="image/svg+xml">
   <link rel="stylesheet" href="mercado.css">
   <link rel="stylesheet" href="vitrine-2026.css">
@@ -26,32 +26,39 @@
   </div>
   <nav class="miolo menu-site" aria-label="Navegação principal"><a href="index.html" aria-current="page">Início</a><details class="menu-grupo" data-menu>
   <summary>Catálogo <span class="seta-menu" aria-hidden="true"></span></summary>
-  <div class="menu-cascata">
+  <div class="menu-cascata" data-categorias>
     <a class="menu-todos" href="catalogo.html">Ver todo o catálogo</a>
-    <a href="catalogo.html?categoria=moda">Moda</a>
-    <a href="catalogo.html?categoria=tecnologia">Eletrônicos</a>
-    <a href="catalogo.html?categoria=mochilas">Mochilas</a>
-    <a href="catalogo.html?categoria=esporte">Esporte</a>
-    <a href="catalogo.html?categoria=ferramentas">Ferramentas</a>
-    <a href="catalogo.html?categoria=cozinha">Casa e cozinha</a>
   </div>
 </details><details class="menu-grupo" data-menu>
   <summary>Marcas <span class="seta-menu" aria-hidden="true"></span></summary>
   <div class="menu-cascata">
     <a class="menu-todos" href="marcas.html">Ver todas as marcas</a>
   </div>
-</details><a href="entrega.html">Entrega</a></nav>
+</details><a href="guias.html">Guias</a><a href="entrega.html">Entrega</a></nav>
 </header>
 <main class="miolo conteudo" id="conteudo">
 <section class="abertura" aria-labelledby="abertura-titulo">
-  <div><h1 id="abertura-titulo">Compras para o dia a dia</h1><p>A NexaStore indica ofertas de outras lojas e pode receber comissão por compras elegíveis. Você compra, recebe e solicita trocas na loja indicada.</p></div>
-  <a class="botao" href="catalogo.html">Ver catálogo <span aria-hidden="true">→</span></a>
+  <div>
+    <h1 id="abertura-titulo">Do café ao home office</h1>
+    <p>Compare os produtos na NexaStore e finalize a compra na loja indicada.</p>
+    <a class="botao" href="catalogo.html"><span id="contagem-catalogo">Ver catálogo</span> <span aria-hidden="true">→</span></a>
+  </div>
+  <img src="img/multi-hero-mobile.webp" width="900" height="600" alt="" fetchpriority="high">
 </section>
 <nav class="atalhos" id="categorias-home" aria-label="Categorias em destaque"></nav>
+<p class="transparencia">Como participante do Programa de Associados da Amazon, sou remunerado pelas compras qualificadas efetuadas. <a href="entrega.html">Como funciona</a></p>
 <section class="seccao produtos-home" aria-labelledby="destaques">
-  <div class="sec-top"><h2 id="destaques">Ofertas selecionadas</h2><a class="texto-link" href="catalogo.html?tipo=oferta">Ver todas <span aria-hidden="true">→</span></a></div>
+  <div class="sec-top"><h2 id="destaques">Destaques</h2><a class="texto-link" href="catalogo.html">Ver todos <span aria-hidden="true">→</span></a></div>
   <div class="grade" id="produtos-home"></div>
-  <p class="nota">Consulte preço, disponibilidade e frete na loja indicada.</p>
+  <p class="nota">As ilustrações representam categorias. Confira fotos do modelo, preço, disponibilidade e frete na loja indicada.</p>
+</section>
+<section class="guias-home" aria-labelledby="selecao-guias">
+  <div class="sec-top"><h2 id="selecao-guias">Guias de compra</h2><a class="texto-link" href="guias.html">Todos os guias →</a></div>
+  <div class="guias-grade">
+    <a href="guias.html#tecnologia"><img src="img/guia-tech.webp" alt="" loading="lazy"><span>Uma mesa com espaço para o mouse</span></a>
+    <a href="guias.html#cafe"><img src="img/guia-cozinha.webp" alt="" loading="lazy"><span>Cápsulas ou café em grãos?</span></a>
+    <a href="guias.html#moveis"><img src="img/guia-moveis.webp" alt="" loading="lazy"><span>Como medir o espaço para a cadeira</span></a>
+  </div>
 </section>
 </main>
 <noscript><p class="miolo nota">Ative o JavaScript para consultar os produtos e salvar seus favoritos.</p></noscript>

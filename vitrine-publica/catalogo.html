@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="description" content="Explore a seleção da NexaStore por produto, categoria e loja.">
+  <meta name="description" content="Guias e seleções de tecnologia, casa, beleza e leitura. Compare os produtos e consulte o preço na loja indicada.">
   <meta name="theme-color" content="#21382f">
   <title>Catálogo | NexaStore</title>
   <link rel="icon" href="img/nexa.svg" type="image/svg+xml">
@@ -26,34 +26,30 @@
   </div>
   <nav class="miolo menu-site" aria-label="Navegação principal"><a href="index.html">Início</a><details class="menu-grupo" data-menu>
   <summary>Catálogo <span class="seta-menu" aria-hidden="true"></span></summary>
-  <div class="menu-cascata">
+  <div class="menu-cascata" data-categorias>
     <a class="menu-todos" aria-current="page" href="catalogo.html">Ver todo o catálogo</a>
-    <a href="catalogo.html?categoria=moda">Moda</a>
-    <a href="catalogo.html?categoria=tecnologia">Eletrônicos</a>
-    <a href="catalogo.html?categoria=mochilas">Mochilas</a>
-    <a href="catalogo.html?categoria=esporte">Esporte</a>
-    <a href="catalogo.html?categoria=ferramentas">Ferramentas</a>
-    <a href="catalogo.html?categoria=cozinha">Casa e cozinha</a>
   </div>
 </details><details class="menu-grupo" data-menu>
   <summary>Marcas <span class="seta-menu" aria-hidden="true"></span></summary>
   <div class="menu-cascata">
     <a class="menu-todos" href="marcas.html">Ver todas as marcas</a>
   </div>
-</details><a href="entrega.html">Entrega</a></nav>
+</details><a href="guias.html">Guias</a><a href="entrega.html">Entrega</a></nav>
 </header>
 <main class="miolo conteudo" id="conteudo">
+<p class="transparencia">Como participante do Programa de Associados da Amazon, sou remunerado pelas compras qualificadas efetuadas. <a href="entrega.html">Como funciona</a></p>
 <section class="cabecalho-pagina"><h1>Catálogo</h1></section>
 <form class="filtros" id="filtros" hidden>
-  <label>Buscar produto <input type="search" id="busca-pagina" placeholder="Ex. camiseta, mouse, mochila"></label>
+  <label>Buscar produto <input type="search" id="busca-pagina" placeholder="Ex. fone, café ou mochila"></label>
   <label>Categoria <select id="filtro-categoria"><option value="">Todas</option></select></label>
-  <label>Marca <select id="filtro-marca"><option value="">Todas as marcas</option></select></label>
+  <label>Marca ou autor <select id="filtro-marca"><option value="">Todas as marcas e autores</option></select></label>
   <label>Loja <select id="filtro-loja"><option value="">Todas as lojas</option></select></label>
 </form>
+<a id="link-guia" class="texto-link" hidden></a>
 <div class="barra-resultados" id="barra-resultados" hidden><p id="resultado-contagem" role="status"></p><button class="link-botao" type="button" id="limpar-filtros">Limpar filtros</button></div>
 <div class="grade" id="resultado-produtos"></div>
-<button class="botao detalhes-link" id="mostrar-mais" type="button" hidden>Ver mais ofertas</button>
-<p class="nota">Consulte preço, disponibilidade e frete na loja indicada.</p></main>
+<button class="botao detalhes-link" id="mostrar-mais" type="button" hidden>Ver mais produtos</button>
+<p class="nota">As ilustrações representam categorias. Confira fotos do modelo, preço, disponibilidade e frete na loja indicada.</p></main>
 <noscript><p class="miolo nota">Ative o JavaScript para consultar os produtos e salvar seus favoritos.</p></noscript>
 <footer class="rodape"><div class="miolo rodape-interno"><a class="logo" href="./" aria-label="NexaStore, início">nexa<span>store</span><i>.</i></a><div><a href="catalogo.html">Catálogo</a><a href="marcas.html">Marcas</a><a href="entrega.html">Entrega</a><a href="privacidade.html">Privacidade e LGPD</a></div></div></footer>
 </body>

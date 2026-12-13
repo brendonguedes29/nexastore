@@ -1,12 +1,24 @@
 (() => {
   "use strict";
   const categorias = [
-    { id: "moda", nome: "Moda" }, { id: "tecnologia", nome: "Eletrônicos" },
-    { id: "mochilas", nome: "Mochilas" }, { id: "esporte", nome: "Esporte" },
-    { id: "ferramentas", nome: "Ferramentas" }, { id: "cozinha", nome: "Casa e cozinha" },
-    { id: "organizacao", nome: "Organização" }, { id: "moveis", nome: "Móveis compactos" },
+    { id: "tecnologia", nome: "Informática" },
+    { id: "audio", nome: "Áudio" },
+    { id: "celulares", nome: "Celulares e relógios" },
+    { id: "cozinha", nome: "Cozinha" },
+    { id: "cafe", nome: "Café" },
+    { id: "beleza", nome: "Beleza" },
+    { id: "organizacao", nome: "Casa e limpeza" },
+    { id: "games", nome: "Jogos" },
+    { id: "livros", nome: "Leitura" },
+    { id: "esporte", nome: "Esporte" },
+    { id: "moda", nome: "Moda" },
+    { id: "mochilas", nome: "Mochilas" },
+    { id: "ferramentas", nome: "Ferramentas" },
+    { id: "moveis", nome: "Móveis e cama" },
+    { id: "pets", nome: "Pets" },
   ];
   const produtos = window.NEXA_OFERTAS_APROVADAS || [];
+  const ativas = categorias.filter((grupo) => produtos.some((produto) => produto.categoria === grupo.id));
   const lojas = [...new Set(produtos.map((produto) => produto.loja))].sort();
   const page = document.body.dataset.page;
   const parametros = new URLSearchParams(location.search);
@@ -19,6 +31,32 @@
   const norm = (value) => value.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().trim();
   const detalhe = (id) => "produto.html?id=" + encodeURIComponent(id);
   const lista = (categoria) => "catalogo.html?categoria=" + encodeURIComponent(categoria);
+  const linkMarca = (marca) => "catalogo.html?marca=" + encodeURIComponent(marca);
+
+  // Cada linha da arte original tem margens próprias. Os recortes são em pixels da matriz de 1254 px.
+  const figuras = [
+    "mouse", "teclado", "monitor", "notebook", "hub", "ssd",
+    "fones", "headphone", "caixa", "celular", "tablet", "relogio",
+    "cafeteira", "graos", "fritadeira", "liquidificador", "panela", "tigelas",
+    "robo", "ventilador", "cadeira", "cama", "limpeza", "furadeira",
+    "livros", "leitor", "controle", "blocos", "mochila", "tenis",
+    "garrafa", "shampoo", "creme", "escova", "pet", "bola",
+  ];
+  const colunasArte = [7, 215, 423, 624, 829, 1041, 1254];
+  const linhasArte = [15, 226, 454, 676, 893, 1078, 1254];
+  function ilustracao(produto) {
+    const posicao = figuras.indexOf(produto.ilustracao);
+    if (posicao === -1) return "";
+    const coluna = posicao % 6;
+    const linha = Math.floor(posicao / 6);
+    const x = colunasArte[coluna];
+    const y = linhasArte[linha];
+    const largura = colunasArte[coluna + 1] - x;
+    const altura = linhasArte[linha + 1] - y;
+    return `<span class="ilustracao" aria-hidden="true" style="aspect-ratio:${largura}/${altura};
+      background-size:${125400 / largura}% auto;
+      background-position:${100 * x / (1254 - largura)}% ${100 * y / (1254 - altura)}%"></span>`;
+  }
 
   function recuperarSalvos() {
     try {
@@ -48,23 +86,25 @@
   }
 
   function linkOferta(produto) {
+    const destino = produto.loja === "Amazon" ? "na Amazon" : "em " + html(produto.loja);
     return `<a class="botao oferta-link" href="${html(produto.link_afiliado)}"
-      rel="sponsored noopener" referrerpolicy="strict-origin"
-      aria-label="Comprar ${html(produto.nome)} em ${html(produto.loja)}">Comprar em ${html(produto.loja)}
+      rel="sponsored noopener" referrerpolicy="strict-origin" target="_blank"
+      aria-label="Ver preço de ${html(produto.nome)} ${destino}">Ver preço ${destino}
       <span aria-hidden="true" class="icone-externo"></span></a>
-      <small class="aviso-afiliado">Link de afiliado. A NexaStore pode receber comissão.</small>`;
+      <small class="aviso-afiliado">Publicidade · Link de afiliado</small>`;
   }
 
   function card(produto) {
+    const figura = ilustracao(produto);
     return `<article class="card">
       <button type="button" class="coracao" data-favorito="${html(produto.id)}" aria-pressed="false">
         <span data-coracao aria-hidden="true">♡</span>
       </button>
+      ${figura ? `<a class="arte-card" aria-hidden="true" tabindex="-1" href="${detalhe(produto.id)}">${figura}</a>` : ""}
       <div class="card-info">
-        <a class="vendedor" href="catalogo.html?marca=${encodeURIComponent(produto.marca)}">${html(produto.marca)}</a>
+        <a class="vendedor" href="${linkMarca(produto.marca)}">${html(produto.marca)}</a>
         <h3><a href="${detalhe(produto.id)}">${html(produto.nome)}</a></h3>
         <p class="card-descricao">${html(produto.descricao)}</p>
-        <p class="card-preco">Consulte o preço na loja</p>
         ${linkOferta(produto)}
       </div>
     </article>`;
@@ -79,10 +119,11 @@
   const semOfertas = "A vitrine está sendo preparada. Novas ofertas aparecerão aqui quando estiverem disponíveis.";
 
   function renderHome() {
-    const ativas = categorias.filter((categoria) => produtos.some((produto) => produto.categoria === categoria.id));
     document.querySelector("#categorias-home").innerHTML = ativas.map(({ id, nome }) =>
       `<a href="${lista(id)}">${html(nome)}</a>`).join("");
-    grade(document.querySelector("#produtos-home"), produtos.slice(0, 8), semOfertas);
+    document.querySelector("#contagem-catalogo").textContent = produtos.length
+      ? `Ver ${produtos.length} produtos` : "Ver catálogo";
+    grade(document.querySelector("#produtos-home"), produtos.slice(0, 12), semOfertas);
   }
 
   function renderCatalogo() {
@@ -99,33 +140,46 @@
     const mostrarMais = document.querySelector("#mostrar-mais");
     let limite = 24;
     const opcao = (valor, nome) => `<option value="${html(valor)}">${html(nome)}</option>`;
-    categoria.insertAdjacentHTML("beforeend", categorias.map(({ id, nome }) => opcao(id, nome)).join(""));
+    categoria.insertAdjacentHTML("beforeend", ativas.map(({ id, nome }) => opcao(id, nome)).join(""));
     marca.insertAdjacentHTML("beforeend", marcas.map((nome) => opcao(nome, nome)).join(""));
     loja.insertAdjacentHTML("beforeend", lojas.map((nome) => opcao(nome, nome)).join(""));
-    categoria.value = porId(categorias, parametros.get("categoria"))?.id || "";
+    categoria.value = porId(ativas, parametros.get("categoria"))?.id || "";
     marca.value = marcas.includes(parametros.get("marca")) ? parametros.get("marca") : "";
     loja.value = lojas.includes(parametros.get("loja")) ? parametros.get("loja") : "";
     campo.value = busca;
     formulario.hidden = false;
+    loja.closest("label").hidden = lojas.length === 1;
     document.querySelector("#barra-resultados").hidden = false;
 
     function atualizar() {
-      const termo = norm(campo.value);
+      const termos = norm(campo.value).split(/\s+/);
       const vistos = produtos.filter((produto) => {
         const grupo = porId(categorias, produto.categoria);
-        const texto = norm([produto.nome, produto.marca, produto.descricao, produto.loja, grupo.nome].join(" "));
-        return (!termo || texto.includes(termo)) &&
+        const eletronico = ["tecnologia", "audio", "celulares"].includes(grupo.id);
+        const texto = norm([produto.nome, produto.marca, produto.descricao, produto.loja, grupo.nome,
+          eletronico ? "eletrônicos" : ""].join(" "));
+        return termos.every((termo) => texto.includes(termo)) &&
           (!categoria.value || produto.categoria === categoria.value) &&
           (!marca.value || produto.marca === marca.value) &&
           (!loja.value || produto.loja === loja.value);
       });
-      document.querySelector("#resultado-contagem").textContent = vistos.length + (vistos.length === 1 ? " oferta" : " ofertas");
+      document.querySelector("#resultado-contagem").textContent = vistos.length + (vistos.length === 1 ? " produto" : " produtos");
+      const guia = document.querySelector("#link-guia");
+      guia.hidden = !categoria.value;
+      guia.href = "guias.html#" + categoria.value;
+      guia.textContent = "Como escolher em " + categoria.selectedOptions[0].text;
       grade(resultado, vistos.slice(0, limite), "Nenhuma oferta encontrada");
       mostrarMais.hidden = vistos.length <= limite;
     }
 
     function reiniciarBusca() {
       limite = 24;
+      const url = new URL(location.href);
+      url.search = "";
+      for (const [chave, valor] of Object.entries({ q: campo.value.trim(), categoria: categoria.value, marca: marca.value, loja: loja.value })) {
+        if (valor) url.searchParams.set(chave, valor);
+      }
+      history.replaceState(null, "", url);
       atualizar();
     }
 
@@ -134,6 +188,7 @@
     campo.addEventListener("input", reiniciarBusca);
     document.querySelector("#limpar-filtros").addEventListener("click", () => {
       formulario.reset();
+      document.querySelector("#busca-topo").value = "";
       reiniciarBusca();
     });
     mostrarMais.addEventListener("click", () => { limite += 24; atualizar(); });
@@ -144,8 +199,8 @@
     const elemento = document.querySelector("#lista-marcas");
     elemento.innerHTML = marcas.map((marca) => {
       const total = produtos.filter((p) => p.marca === marca).length;
-      return `<a class="marca-card" href="catalogo.html?marca=${encodeURIComponent(marca)}">
-        <strong>${html(marca)}</strong><span>${total} ${total === 1 ? "oferta" : "ofertas"}</span>
+      return `<a class="marca-card" href="${linkMarca(marca)}">
+        <strong>${html(marca)}</strong><span>${total} ${total === 1 ? "produto" : "produtos"}</span>
       </a>`;
     }).join("") || `<p>${html(semOfertas)}</p>`;
   }
@@ -168,24 +223,31 @@
     const area = document.querySelector("#detalhe-produto");
     if (!produto) {
       area.innerHTML = '<h1>Oferta indisponível na NexaStore</h1><a href="catalogo.html">Ver catálogo</a>';
+      document.querySelector(".relacionados").hidden = true;
       return;
     }
     const categoria = porId(categorias, produto.categoria);
+    const figura = ilustracao(produto);
     document.title = produto.nome + " | NexaStore";
     area.innerHTML = `<nav class="caminho" aria-label="Localização">
       <a href="./">Início</a> <span aria-hidden="true">/</span> <a href="${lista(categoria.id)}">${html(categoria.nome)}</a>
     </nav>
+    <div class="${figura ? "produto-layout" : ""}">
+    ${figura ? `<figure class="arte-detalhe">${figura}<figcaption>Ilustração da categoria</figcaption></figure>` : ""}
     <div class="produto-copy">
+      <a class="vendedor" href="${linkMarca(produto.marca)}">${html(produto.marca)}</a>
       <h1>${html(produto.nome)}</h1>
       <p class="produto-descricao">${html(produto.descricao)}</p>
-      <p class="produto-nota">Confira preço, fotos, frete e condições de troca na loja indicada.</p>
+      <a class="texto-link" href="guias.html#${categoria.id}">Guia de compra · ${html(categoria.nome)}</a>
+      <p class="produto-nota">Veja as fotos do modelo, o preço e o frete na loja. A compra e o pagamento acontecem lá.</p>
       ${linkOferta(produto)}
       <button class="botao botao-contorno salvar-detalhe" type="button" data-favorito="${html(produto.id)}">
         <span data-coracao aria-hidden="true">♡</span><span data-texto-favorito>Salvar produto</span>
       </button>
-    </div>`;
-    grade(document.querySelector("#relacionados"), produtos.filter((p) => p.id !== produto.id &&
-      p.categoria === produto.categoria).slice(0, 8), "Nenhuma outra oferta nesta categoria");
+    </div></div>`;
+    const sugestoes = produtos.filter((p) => p.id !== produto.id && p.categoria === produto.categoria);
+    document.querySelector(".relacionados").hidden = !sugestoes.length;
+    if (sugestoes.length) grade(document.querySelector("#relacionados"), sugestoes.slice(0, 8));
   }
 
   function renderSalvos() {
@@ -210,11 +272,16 @@
   });
 
   const menus = [...document.querySelectorAll("[data-menu]")];
+  const menuCatalogo = document.querySelector("[data-categorias]");
+  if (menuCatalogo) {
+    menuCatalogo.insertAdjacentHTML("beforeend", ativas.map(({ id, nome }) =>
+      `<a href="${lista(id)}">${html(nome)}</a>`).join(""));
+  }
   const menuMarcas = document.querySelector("[href='marcas.html']")?.closest("[data-menu]")?.querySelector(".menu-cascata");
   if (menuMarcas) {
     const destaques = [...new Set(produtos.map((produto) => produto.marca))].slice(0, 7);
     menuMarcas.insertAdjacentHTML("beforeend", destaques.map((marca) =>
-      `<a href="catalogo.html?marca=${encodeURIComponent(marca)}">${html(marca)}</a>`).join(""));
+      `<a href="${linkMarca(marca)}">${html(marca)}</a>`).join(""));
   }
   menus.forEach((menu) => {
     menu.addEventListener("toggle", () => {
