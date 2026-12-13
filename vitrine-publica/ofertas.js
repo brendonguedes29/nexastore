@@ -11,12 +11,55 @@
   const destinos = {
     cea: "C&A", ml: "Mercado Livre", decathlon: "Decathlon",
     tramontina: "Tramontina", kabum: "KaBuM!", kalunga: "Kalunga",
-    netshoes: "Netshoes", dell: "Dell",
+    netshoes: "Netshoes", dell: "Dell", shopee: "Shopee",
   };
   // Links gerados no painel do titular, por ID de produto da vitrine.
   // Inclua um link somente depois de conferir o produto e o canal de divulgação.
   const linksAfiliados = new Map();
   const ofertas = [
+    ["shopee-kit-camisetas", "moda", "Sem marca", "Kit com 3 camisetas de algodão", null, "",
+      "Três camisetas básicas de manga curta. Confira cores e tamanhos no anúncio.", "Kit com 3 peças", "shopee",
+      "https://shopee.com.br/Kit-3-Camisetas-Masculinas-B%C3%A1sicas-100-Algod%C3%A3o-Premium-i.1074708393.23497505931",
+      "camiseta-algodao.webp"],
+    ["shopee-kit-leggings", "esporte", "Sem marca", "Kit com 2 leggings de cintura alta", null, "",
+      "Duas leggings para treino. Confira a tabela de medidas no anúncio.", "Kit com 2 peças", "shopee",
+      "https://shopee.com.br/Kit-com-2-Cal%C3%A7a-Legging-Feminina-Grossa-Cintura-Alta-Anti-Transpar%C3%AAncia-Leg-Fitness-Academia-i.1013856055.23991956034",
+      "legging-fila-pocket.webp"],
+    ["shopee-hub-ugreen", "tecnologia", "UGREEN", "Hub UGREEN com 4 portas USB", null, "",
+      "Amplia a quantidade de portas disponíveis no computador.", "4 portas USB 3.0 · Cabo de 1 m", "shopee",
+      "https://shopee.com.br/HUB-USB-4-PORTAS-3.0-COM-CABO-DE-1M-PRETO-CR113-UGREEN-20291-i.668573533.58207839614",
+      "guia-tech.webp"],
+    ["shopee-kingston-onyx", "tecnologia", "Kingston", "Pen drive Kingston Exodia Onyx 64 GB", null, "",
+      "Armazenamento portátil com conector USB-A.", "DTXON/64GB · USB 3.2", "shopee",
+      "https://shopee.com.br/Pendrive-Kingston-DataTraveler-Exodia-Onyx-64GB-USB-3.2-DTXON-64GB-i.1583265713.21099857091",
+      "pendrive-kingston-64.webp"],
+    ["shopee-case-ssd-ugreen", "tecnologia", "UGREEN", "Case UGREEN para SSD SATA de 2,5″", null, "",
+      "Gabinete externo para instalar uma unidade SATA compatível.", "SATA · 2,5 polegadas", "shopee",
+      "https://shopee.com.br/Ugreen-Case-Externa-Gabinete-Port%C3%A1til-p-Ssd-Sata-2.5-pol.-i.1082132739.40284533904",
+      "guia-tech.webp"],
+    ["shopee-parafusadeira-wap", "ferramentas", "WAP", "Parafusadeira e furadeira WAP 12 V", null, "",
+      "Modelo a bateria com maleta para pequenos reparos. Confira o conteúdo do kit.", "WF 12K3.2 · 12 V", "shopee",
+      "https://shopee.com.br/Parafusadeira-e-Furadeira-a-Bateria-12V-25Nm-WF-12K3.2-com-Maleta-e-Acess%C3%B3rios-WAP-i.939446263.52768536168", null],
+    ["shopee-mochila-lenovo", "mochilas", "Lenovo", "Mochila Lenovo B210 para notebook", null, "",
+      "Mochila preta para transportar notebook e acessórios.", "B210 · Até 15,6 polegadas", "shopee",
+      "https://shopee.com.br/product-i.1101261117.20499093912",
+      "mochila-dell-ecoloop.webp"],
+    ["shopee-air-fryer-philco", "cozinha", "Philco", "Air fryer Philco 4 L", null, "",
+      "Fritadeira elétrica de 4 litros. Selecione a voltagem adequada antes de comprar.", "PAF40A · 4 L", "shopee",
+      "https://shopee.com.br/Air-Fryer-Philco-4L-Revestimento-Redstone-1500W-PAF40A-i.811034337.22098416009", null],
+    ["shopee-panelas-tramontina", "cozinha", "Tramontina", "Jogo de panelas Tramontina Mônaco", null, "",
+      "Conjunto antiaderente de cinco peças. Confira os tamanhos no anúncio.", "Mônaco · 5 peças", "shopee",
+      "https://shopee.com.br/Jogo-Panelas-5-Pe%C3%A7as-M%C3%B4naco-Antiaderente-Preto-Tramontina-i.638399297.16061507753",
+      "guia-cozinha.webp"],
+    ["shopee-balanca-cozinha", "cozinha", "Sem marca", "Balança digital de cozinha SF-400", null, "",
+      "Para pesar ingredientes ao preparar receitas.", "SF-400 · Até 10 kg", "shopee",
+      "https://shopee.com.br/Balan%C3%A7a-Digital-Electronic-SF-400-Cozinha-Precis%C3%A3o-1g-Capacidade-10kg-i.1332683265.22799437678", null],
+    ["shopee-kit-polos", "moda", "Sem marca", "Kit com 3 camisas polo", null, "",
+      "Três polos lisas. Confira tamanhos e combinações de cores no anúncio.", "Kit com 3 peças", "shopee",
+      "https://shopee.com.br/KIT-3-Camisetas-Polo-Masculina-Algod%C3%A3o-Camisa-Basica-Lisa-Para-Homem-%28P-M-G-GG%29-i.1291329147.21299663282", null],
+    ["shopee-tapete-yoga", "esporte", "Sem marca", "Tapete de EVA para yoga de 6 mm", null, "",
+      "Tapete para exercícios no chão, alongamento e pilates.", "173 × 61 cm · 6 mm", "shopee",
+      "https://shopee.com.br/Tapete-de-Yoga-EVA-173x61x0-6-cm-Antiderrapante-para-Pilates-e-Gin%C3%A1stica-i.832676963.24492538519", null],
     ["camiseta-algodao", "moda", "C&A", "Camiseta básica de algodão", 49.99, "",
       "Manga curta e gola redonda, em preto.", "Ref. 1117163", "cea",
       "https://www.cea.com.br/camiseta-masculina-de-algodao-basica-manga-curta-preta-1117163-preto/p"],
@@ -54,10 +97,14 @@
       "Modelo Run Dry 500 para treino e corrida de rua.", "Run Dry 500 · Ref. 8861546", "decathlon",
       "https://www.decathlon.com.br/camiseta-masculina-de-corrida-run-dry-500-branca-8861546-kiprun/p"],
   ];
-  catalogo.produtos.unshift(...ofertas.map(
-    ([id, categoria, marca, nome, preco, condicao, descricao, medidas, destino, url]) => ({
-      id, categoria, marca, nome, preco, descricao, medidas, imagem: id + ".webp",
-      oferta: { destino, loja: destinos[destino], url, condicao, urlAfiliado: linksAfiliados.get(id) },
-    }),
+  catalogo.produtos.unshift(...ofertas.flatMap(
+    ([id, categoria, marca, nome, preco, condicao, descricao, medidas, destino, url, foto = id + ".webp"]) => {
+      const urlAfiliado = linksAfiliados.get(id);
+      if (destino === "shopee" && !urlAfiliado?.startsWith("https://")) return [];
+      return [{
+        id, categoria, marca, nome, preco, descricao, medidas, imagem: foto,
+        oferta: { destino, loja: destinos[destino], url, condicao, urlAfiliado },
+      }];
+    },
   ));
 }

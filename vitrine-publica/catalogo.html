@@ -9,9 +9,8 @@
   <link rel="icon" href="img/nexa.svg" type="image/svg+xml">
   <link rel="stylesheet" href="mercado.css">
   <link rel="stylesheet" href="vitrine-2026.css">
-  <script defer src="dados-vitrine.js"></script>
   <link rel="stylesheet" href="ofertas.css">
-  <script defer src="ofertas.js"></script>
+  <script defer src="catalogo-aprovado.js"></script>
   <script defer src="mercado.js"></script>
 </head>
 <body data-page="catalogo">
@@ -45,17 +44,17 @@
 </header>
 <main class="miolo conteudo" id="conteudo">
 <section class="cabecalho-pagina"><h1>Catálogo</h1></section>
-<form class="filtros" id="filtros">
+<form class="filtros" id="filtros" hidden>
   <label>Buscar produto <input type="search" id="busca-pagina" placeholder="Ex. camiseta, mouse, mochila"></label>
   <label>Categoria <select id="filtro-categoria"><option value="">Todas</option></select></label>
   <label>Marca <select id="filtro-marca"><option value="">Todas as marcas</option></select></label>
-  <label>Compra <select id="filtro-tipo"><option value="">Todos os itens</option><option value="oferta">Com link de compra</option><option value="referencia">Em avaliação</option></select></label>
-  <label>Ordenar <select id="filtro-ordem"><option value="">Seleção da NexaStore</option><option value="menor">Menor preço</option><option value="maior">Maior preço</option></select></label>
+  <label>Loja <select id="filtro-loja"><option value="">Todas as lojas</option></select></label>
 </form>
-<div class="barra-resultados"><p id="resultado-contagem" role="status"></p><button class="link-botao" type="button" id="limpar-filtros">Limpar filtros</button></div>
+<div class="barra-resultados" id="barra-resultados" hidden><p id="resultado-contagem" role="status"></p><button class="link-botao" type="button" id="limpar-filtros">Limpar filtros</button></div>
 <div class="grade" id="resultado-produtos"></div>
-<p class="nota">Fotos ilustrativas. Consulte preço, estoque e entrega na loja indicada.</p></main>
+<button class="botao detalhes-link" id="mostrar-mais" type="button" hidden>Ver mais ofertas</button>
+<p class="nota">Consulte preço, disponibilidade e frete na loja indicada.</p></main>
 <noscript><p class="miolo nota">Ative o JavaScript para consultar os produtos e salvar seus favoritos.</p></noscript>
-<footer class="rodape"><div class="miolo rodape-interno"><a class="logo" href="./" aria-label="NexaStore, início">nexa<span>store</span><i>.</i></a><div><a href="catalogo.html">Catálogo</a><a href="marcas.html">Marcas</a><a href="entrega.html">Entrega</a><a href="privacidade.html">Privacidade</a></div></div></footer>
+<footer class="rodape"><div class="miolo rodape-interno"><a class="logo" href="./" aria-label="NexaStore, início">nexa<span>store</span><i>.</i></a><div><a href="catalogo.html">Catálogo</a><a href="marcas.html">Marcas</a><a href="entrega.html">Entrega</a><a href="privacidade.html">Privacidade e LGPD</a></div></div></footer>
 </body>
 </html>
