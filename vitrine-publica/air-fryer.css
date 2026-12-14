@@ -1,0 +1,83 @@
+.faixa-guia, main { width: min(1020px, 100% - 48px); margin: 0 auto; }
+.faixa-guia { display: flex; justify-content: space-between; align-items: center; min-height: 66px; gap: 10px; }
+.faixa-guia nav { display: flex; gap: 24px; }
+.faixa-guia a:not(.logo), .bancada a {
+  text-decoration: none;
+  color: var(--verde);
+  font-size: .93rem;
+  font-weight: 690;
+  padding-block: 11px;
+}
+.faixa-guia a:hover, .bancada a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.capa {
+  display: grid;
+  grid-template-columns: 53fr 47fr;
+  background: #0f4034;
+  color: #fffdf6;
+  border-radius: 18px;
+  overflow: hidden;
+  margin-top: 20px;
+}
+.capa > div { padding: clamp(22px, 3.3vw, 40px); }
+.origem { font-size: .76rem; font-weight: 730; text-transform: uppercase; letter-spacing: .14em; color: #ffda94; text-underline-offset: .28em; }
+.capa h1 { margin: 12px 0; font-size: clamp(2.1rem, 4vw, 3.2rem); line-height: 1.04; text-wrap: balance; }
+.capa p { font-size: 1rem; line-height: 1.43; color: #f0f6ed; }
+.capa .botao { margin-top: 20px; border-radius: 32px; background: #ffda94; color: #113f33; padding-inline: 20px; }
+.capa .botao:hover { background: #ffe9c2; }
+.capa a:focus-visible { outline-color: #fff; }
+.capa figure { position: relative; margin: 0; }
+.capa img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 47%; }
+.capa figcaption { position: absolute; right: 12px; bottom: 10px; font-size: .72rem; padding: 2px 7px; border-radius: 4px; background: #0d1f19c9; color: #fff; }
+#comparar { padding: 30px 0 0; scroll-margin-top: -10px; }
+.filtro, .litros { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+h2 { color: #163f32; font-size: clamp(1.35rem, 2.65vw, 1.84rem); }
+#tensoes { display: flex; gap: 5px; }
+#tensoes button { min-height: 44px; padding: 5px 19px; border-radius: 25px; border: 1px solid #c7cec5; background: white; color: #193f33; font-weight: 670; font-size: .94rem; }
+#tensoes button[aria-pressed="true"] { color: white; background: var(--verde); border-color: var(--verde); }
+#tensoes button:hover { border-color: var(--verde); }
+.nota-tensao { margin: 10px 0 3px; font-size: .92rem; }
+.transparencia { font-size: .81rem; color: #4c5a51; }
+.transparencia a { text-underline-offset: 2px; }
+.escolhas { margin-top: 20px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.escolhas article { display: flex; flex-direction: column; background: white; border: 1px solid var(--borda); padding: 23px 26px 14px; border-radius: 14px; }
+.litros { color: #114333; }
+.litros strong { font-size: 2.6rem; letter-spacing: -.055em; line-height: 1; }
+.litros span { padding: 5px 14px; font-size: .9rem; font-weight: 720; background: #e3efe8; border-radius: 20px; }
+[data-volts="220"] .litros span { background: #ffebc8; color: #683709; }
+.dados { margin-block: 13px 18px; font-size: .96rem; color: #46534a; }
+.dados .fabricante { font-weight: 690; letter-spacing: .015em; font-size: .82rem; color: var(--verde); }
+.dados h3 { font-size: 1.52rem; line-height: 1.16; color: var(--tinta); margin: 4px 0 9px; }
+.escolhas .oferta-link { font-size: .97rem; min-height: 46px; }
+.escolhas .oferta-link::after { content: ""; width: .45em; height: .45em; border: solid currentColor; border-width: 2px 2px 0 0; transform: rotate(45deg); }
+.escolhas .aviso-afiliado { font-size: .77rem; }
+.bancada { background: #e5ece2; padding: 24px 26px; border-radius: 14px; margin: 20px auto 36px; }
+.bancada p { margin: 10px 0 12px; max-width: 74ch; }
+footer { border-top: 1px solid var(--borda); }
+@media (max-width: 700px) {
+  .faixa-guia, main { width: calc(100% - 28px); }
+  .faixa-guia { min-height: 56px; flex-wrap: wrap; }
+  .faixa-guia .logo { font-size: 1.81rem; }
+  .faixa-guia nav { gap: 14px; }
+  .faixa-guia a:not(.logo) { font-size: .82rem; }
+  .capa { grid-template-columns: 1fr; margin-top: 12px; border-radius: 14px; }
+  .capa figure { grid-row: 1; height: clamp(105px, 30vw, 168px); }
+  .capa > div { padding: 14px 18px 17px; }
+  .capa figcaption { font-size: .64rem; bottom: 7px; right: 7px; }
+  .origem { font-size: .68rem; }
+  .capa h1 { font-size: clamp(1.7rem, 7.6vw, 2rem); margin: 5px 0 8px; }
+  .capa p { font-size: .88rem; line-height: 1.35; }
+  .capa .botao { font-size: .85rem; margin-top: 12px; min-height: 42px; padding-block: 6px; }
+  #comparar { padding-top: 20px; }
+  .filtro { gap: 10px; }
+  #tensoes { width: 100%; }
+  #tensoes button { flex: 1; padding: 4px; font-size: .89rem; }
+  .nota-tensao, .transparencia { line-height: 1.35; }
+  .nota-tensao { font-size: .83rem; margin-top: 9px; }
+  .transparencia { font-size: .76rem; }
+  .escolhas { grid-template-columns: 1fr; gap: 12px; margin-top: 14px; }
+  .escolhas article { padding: 16px 17px 11px; }
+  .litros strong { font-size: 2rem; }
+  .dados { margin: 8px 0 13px; line-height: 1.4; font-size: .9rem; }
+  .dados h3 { font-size: 1.29rem; margin-bottom: 6px; }
+  .bancada { padding: 20px 18px; font-size: .91rem; }
+}
