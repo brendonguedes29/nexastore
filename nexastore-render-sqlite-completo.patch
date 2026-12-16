@@ -339,10 +339,10 @@ new file mode 100644
 index 0000000..e69de29
 diff --git a/afiliados/admin.py b/afiliados/admin.py
 new file mode 100644
-index 0000000..30556d0
+index 0000000..77682a1
 --- /dev/null
 +++ b/afiliados/admin.py
-@@ -0,0 +1,94 @@
+@@ -0,0 +1,113 @@
 +from io import BytesIO
 +from uuid import uuid4
 +
@@ -437,6 +437,25 @@ index 0000000..30556d0
 +            raise Http404
 +        obj.loja = get_object_or_404(Loja, slug=settings.NEXA_AFFILIATE_STORE_SLUG, ativa=True)
 +        super().save_model(request, obj, form, change)
++
++
++class OfertaAfiliadaGestorAdmin(OfertaAfiliadaAdmin):
++    """Apresentação do painel dedicado sem alterar o admin do 5R."""
++
++    change_form_template = "gestor/oferta_form.html"
++    change_list_template = "gestor/oferta_lista.html"
++
++    def response_post_save_add(self, request, obj):
++        return self._voltar_ao_gestor()
++
++    def response_post_save_change(self, request, obj):
++        return self._voltar_ao_gestor()
++
++    def _voltar_ao_gestor(self):
++        from django.shortcuts import redirect
++        from django.urls import reverse
++
++        return redirect(reverse(f"{self.admin_site.name}:index") + "#ofertas")
 diff --git a/afiliados/apps.py b/afiliados/apps.py
 new file mode 100644
 index 0000000..1fa9c90
@@ -601,10 +620,10 @@ index 0000000..48b93b8
 +        return conn
 diff --git a/afiliados/financeiro.py b/afiliados/financeiro.py
 new file mode 100644
-index 0000000..0bb52aa
+index 0000000..c76a9d4
 --- /dev/null
 +++ b/afiliados/financeiro.py
-@@ -0,0 +1,157 @@
+@@ -0,0 +1,159 @@
 +"""Gestão privada de comissões registradas manualmente a partir dos relatórios."""
 +from datetime import date
 +from functools import wraps
@@ -725,6 +744,7 @@ index 0000000..0bb52aa
 +    ]
 +    return render(request, "afiliados/financeiro_lista.html", {
 +        "mes": mes, "canais": canais, "tem_registro": bool(registros),
++        "has_permission": True, "site_url": "/",
 +    })
 +
 +
@@ -755,6 +775,7 @@ index 0000000..0bb52aa
 +        "form": form, "mes": competencia.strftime("%Y-%m"),
 +        "plataforma": FechamentoComissao.Plataforma(plataforma).label,
 +        "fontes": FONTES[plataforma], "existente": existente,
++        "has_permission": True, "site_url": "/",
 +    })
 +
 +
@@ -1331,10 +1352,10 @@ index 0000000..38d0ce3
 +    return destino
 diff --git a/afiliados/static/afiliados/gestor.css b/afiliados/static/afiliados/gestor.css
 new file mode 100644
-index 0000000..aaec3e6
+index 0000000..952669d
 --- /dev/null
 +++ b/afiliados/static/afiliados/gestor.css
-@@ -0,0 +1,80 @@
+@@ -0,0 +1,181 @@
 +.nexa-gestao {
 +  --nexa-page:#f3f6fb;--nexa-paper:#fff;--nexa-ink:#182a44;--nexa-muted:#51617b;--nexa-border:#dce4f0;
 +  --nexa-blue:#174eac;--nexa-light:#edf4ff;--nexa-green:#086442;--nexa-green-bg:#e5f6ed;
@@ -1415,6 +1436,107 @@ index 0000000..aaec3e6
 +  .nexa-registro:not(.nexa-evento)>div:first-child {grid-column:1/-1}
 +  .nexa-status {justify-self:start}
 +}
++
++/* A mesma estrutura visual nas páginas operacionais e nas configurações. */
++.nexa-gestao {--nexa-shell:#102747;--nexa-shell-text:#eff5ff;--nexa-alerta:#784100;--nexa-alerta-bg:#fff4da;--nexa-alerta-borda:#f0d449;--nexa-error:#9f273b}
++html[data-theme="dark"] .nexa-gestao {--nexa-alerta:#ffdfa1;--nexa-alerta-bg:#392d1b;--nexa-alerta-borda:#8d6842;--nexa-error:#ff9dae}
++@media(prefers-color-scheme:dark) {html[data-theme="auto"] .nexa-gestao {--nexa-alerta:#ffdfa1;--nexa-alerta-bg:#392d1b;--nexa-alerta-borda:#8d6842;--nexa-error:#ff9dae}}
++.nexa-gestao #container,.nexa-gestao #content {background:var(--nexa-page)}
++.nexa-gestao #content-start {min-width:0}
++.nexa-gestao #header {display:flex;align-items:center;gap:.45rem .8rem;padding:.55rem max(1rem,calc((100% - 1150px)/2))!important;min-height:64px;flex-wrap:wrap}
++.nexa-gestao #site-name,.nexa-gestao #site-name a {color:var(--nexa-shell-text);font:750 1.01rem/1.4 system-ui,sans-serif;margin:0;display:flex;align-items:center;gap:.5rem;white-space:nowrap}
++.nx-marca {width:28px;height:28px;display:inline-grid;place-items:center;color:#11314e;background:#b8f5dc;border-radius:8px;letter-spacing:-.04em;font-size:1.02rem;font-weight:800}
++.nx-marca-painel {padding:.13rem .36rem;background:#243e61;color:#ddedff;border-radius:.35rem;font-size:.68rem;text-transform:uppercase;letter-spacing:.055em}
++.nexa-gestao #user-tools {margin:0 0 0 auto;padding:0;display:flex;align-items:center;gap:.15rem .72rem;flex-wrap:wrap;color:var(--nexa-shell-text);font-family:system-ui,sans-serif;text-transform:none;letter-spacing:normal;font-size:.81rem}
++.nexa-gestao #user-tools a,.nexa-gestao #user-tools button {min-height:34px;display:inline-flex;align-items:center;color:var(--nexa-shell-text);text-decoration:none!important;border:0;margin:0}
++.nexa-gestao #user-tools a:hover,.nexa-gestao #user-tools button:hover {text-decoration:underline!important}
++.nexa-gestao #user-tools .theme-toggle {color:var(--nexa-shell-text);padding:.35rem}
++.nexa-gestao #user-tools .theme-toggle svg {fill:currentColor}
++.nexa-gestao ul.messagelist {max-width:1150px;margin:.5rem auto 0;width:calc(100% - 1.5rem)}
++.nx-tabs {display:flex;align-items:stretch;gap:.28rem;padding:.24rem;border:1px solid var(--nexa-border);border-radius:.72rem;background:var(--nexa-paper);margin:0 0 1rem;overflow:auto}
++.nx-tabs a {color:var(--nexa-muted);text-decoration:none;font-size:.89rem;font-weight:700;min-height:44px;display:inline-grid;place-items:center;text-align:center;padding:.4rem .85rem;border-radius:.5rem;white-space:nowrap}
++.nx-tabs a:hover,.nx-tabs a[aria-current=page] {color:var(--nexa-blue);background:var(--nexa-light)}
++.nx-tabs a[aria-current=page] {box-shadow:inset 0 -2px 0 var(--nexa-blue)}
++.nx-cabecalho {border-top:3px solid var(--nexa-blue);background:var(--nexa-paper);border-radius:1rem;padding:clamp(1.05rem,3vw,1.8rem);margin:0 0 1rem;box-shadow:0 3px 13px #071b390d}
++.nx-cabecalho h1 {margin:.12rem 0 .42rem}
++.nx-cabecalho p:last-child {color:var(--nexa-muted);max-width:60ch}
++.nexa-dashboard .nx-rotulo {display:block;color:var(--nexa-blue);font-weight:800;font-size:.71rem;letter-spacing:.09em;text-transform:uppercase;margin:0 0 .24rem}
++.nexa-hero {margin-bottom:1rem}
++.nexa-dashboard h3.nx-subtitulo {font-size:1rem;color:var(--nexa-ink);margin:.9rem 0 .35rem}
++.nexa-dashboard p.nx-ver-todos {margin:.55rem 0 .65rem}
++.nexa-dashboard .nx-contagem-externa {margin:.75rem .15rem;color:var(--nexa-muted);font-size:.92rem;font-weight:700}
++.nx-grade-catalogo,.nx-grade-edicao,.nx-grade-financeira {display:grid;gap:.75rem;grid-template-columns:minmax(0,1fr)}
++.nx-produto {padding:.9rem;display:flex;flex-direction:column;align-items:flex-start;gap:.4rem;min-width:0}
++.nx-produto-topo {display:flex;flex-wrap:wrap;gap:.3rem .7rem;justify-content:space-between;align-items:center;width:100%}
++.nx-loja {color:var(--nexa-muted);font-size:.82rem;font-weight:750}
++.nx-produto h2 {font-size:1.06rem;overflow-wrap:anywhere}
++.nx-produto p {font-size:.84rem;color:var(--nexa-muted)}
++.nx-produto a {margin-top:auto}
++.nx-grade-catalogo {margin-bottom:1rem!important}
++.nx-vazio {grid-column:1/-1}
++.nx-formulario {min-width:0}
++.nx-campos {display:grid;grid-template-columns:minmax(0,1fr);gap:.9rem}
++.nx-campo {min-width:0;display:grid;gap:.34rem;align-content:start}
++.nx-campo label {margin:0;color:var(--nexa-ink);font:720 .9rem/1.35 system-ui,sans-serif;float:none;display:block;width:auto}
++.nx-campo input:not([type=checkbox]),.nx-campo select,.nx-campo textarea,.nx-filtro-mes input {background:var(--nexa-paper);color:var(--nexa-ink);border:1px solid var(--nexa-border);border-radius:.55rem;padding:.58rem .64rem;margin:0;width:100%;min-width:0;max-width:100%;min-height:44px;font:400 1rem/1.36 system-ui,sans-serif}
++.nx-campo input[type=file] {padding:.52rem;font-size:.86rem}
++.nx-campo input[type=file]::file-selector-button {border:0;padding:.42rem .5rem;border-radius:.34rem;background:var(--nexa-light);color:var(--nexa-blue);font-weight:720}
++.nx-campo textarea {min-height:96px;resize:vertical}
++.nx-campo .clearable-file-input,.nx-campo p.file-upload,.nx-campo a {overflow-wrap:anywhere;min-width:0;font-size:.85rem}
++.nx-checkbox {display:flex;align-items:flex-start;gap:.52rem;min-height:38px}
++.nx-checkbox input {width:1.25rem;height:1.25rem;margin:.05rem 0 0;flex:0 0 auto;accent-color:#174eac}
++.nexa-dashboard .nx-ajuda {font-size:.87rem;line-height:1.45;color:var(--nexa-muted)}
++.nx-ajuda ul {margin:.25rem 0 0 .95rem;list-style:disc}
++.nx-ajuda li {list-style:disc}
++.nx-campo.nx-invalido input,.nx-campo.nx-invalido select,.nx-campo.nx-invalido textarea {border-color:var(--nexa-error)}
++.nexa-dashboard ul.errorlist,.nexa-dashboard ul.errorlist li {color:var(--nexa-error);background:var(--nexa-paper);font-size:.85rem;font-weight:700}
++.nx-acoes {display:flex;flex-wrap:wrap;gap:.55rem;align-items:center;border-top:1px solid var(--nexa-border);margin:1.08rem 0 0;padding:.85rem 0 0}
++.nx-contexto {align-self:start;background:var(--nexa-paper)}
++.nexa-dashboard .nx-dicas {list-style:disc;padding:0 0 0 1.1rem;margin:.55rem 0 0;color:var(--nexa-muted);font-size:.9rem}
++.nexa-dashboard .nx-dicas li {list-style:disc;padding:.13rem 0}
++.nx-fin-filtros {display:flex;flex-wrap:wrap;gap:.7rem 1rem;justify-content:space-between;align-items:end}
++.nx-filtro-mes {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.55rem;flex:0 1 330px;width:100%}
++.nx-acessivel {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
++.nexa-dashboard .nx-aviso {padding:.84rem;color:var(--nexa-alerta);background:var(--nexa-alerta-bg);border-left:3px solid var(--nexa-alerta-borda);border-radius:.35rem;font-size:.9rem;margin:0 0 1rem}
++.nx-plataforma {min-width:0;margin:0 0 .1rem}
++.nx-grade-financeira {margin-bottom:1rem}
++.nx-valores {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.35rem;margin:.7rem 0}
++.nx-valores div {background:var(--nexa-light);border-radius:.46rem;padding:.45rem;line-height:1.28}
++.nx-valores dt {color:var(--nexa-muted);font-size:.72rem;font-weight:730;padding:0;overflow-wrap:anywhere}
++.nx-valores dd {color:var(--nexa-ink);font-weight:750;font-size:.88rem;margin:.16rem 0 0;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
++.nexa-dashboard p.nx-fonte {margin:.5rem 0 .68rem;overflow-wrap:anywhere}
++.nx-detalhes {border-top:1px solid var(--nexa-border);padding:.54rem 0 0;margin:.75rem 0 0;color:var(--nexa-muted);font-size:.87rem}
++.nx-detalhes summary {color:var(--nexa-ink);cursor:pointer;font-weight:700;min-height:30px}
++.nx-detalhes p {margin:.45rem 0}
++.nx-conta-form {max-width:620px}
++.nx-lista-sec {overflow:auto}
++.nexa-acesso #container {border:1px solid var(--nexa-border);background:var(--nexa-paper);border-radius:1rem;box-shadow:0 14px 45px #06173427;width:min(calc(100% - 1.25rem),410px);margin:clamp(1rem,9dvh,6rem) auto}
++.nexa-acesso #header {padding:.75rem 1rem!important}
++.nexa-acesso #content {background:var(--nexa-paper)}
++.nexa-acesso #content form input {min-height:44px;font-size:1rem}
++.nexa-acesso .nx-login-intro h1,.nexa-acesso .nx-login-intro p {margin:.3rem 0;color:var(--nexa-ink)}
++.nexa-acesso .nx-login-intro p {color:var(--nexa-muted);margin:.3rem 0 .9rem}
++
++@media(max-width:540px) {
++  .nx-tabs {margin-bottom:.7rem}
++  .nx-tabs a {font-size:.84rem;flex:1;padding:.35rem .53rem}
++  .nexa-gestao #user-tools {gap:.15rem .56rem}
++  .nexa-gestao #header {gap:.25rem .4rem}
++}
++@media(max-width:360px) {
++  .nexa-gestao #user-tools {margin-left:0}
++  .nx-acoes>* {flex:1;min-width:120px}
++  .nx-valores {grid-template-columns:1fr}
++}
++@media(min-width:530px) {
++  .nx-grade-catalogo,.nx-grade-financeira {grid-template-columns:repeat(2,minmax(0,1fr))}
++  .nx-campos {grid-template-columns:repeat(2,minmax(0,1fr))}
++  .nx-campo-largo {grid-column:1/-1}
++}
++@media(min-width:785px) {
++  .nx-grade-catalogo {grid-template-columns:repeat(3,minmax(0,1fr))}
++  .nx-grade-edicao {grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
++}
 diff --git a/afiliados/storage.py b/afiliados/storage.py
 new file mode 100644
 index 0000000..c62f35b
@@ -1451,193 +1573,261 @@ index 0000000..c62f35b
 +        return reverse("imagem_painel", kwargs={"nome": name.removeprefix("nexastore-afiliados/")})
 diff --git a/afiliados/templates/afiliados/financeiro_base.html b/afiliados/templates/afiliados/financeiro_base.html
 new file mode 100644
-index 0000000..c4eb982
+index 0000000..43f0d7b
 --- /dev/null
 +++ b/afiliados/templates/afiliados/financeiro_base.html
-@@ -0,0 +1,17 @@
-+{% load static %}
-+<!doctype html>
-+<html lang="pt-BR">
-+<head>
-+  <meta charset="utf-8">
-+  <meta name="viewport" content="width=device-width, initial-scale=1">
-+  <meta name="robots" content="noindex, nofollow">
-+  <title>{% block titulo %}Comissões{% endblock %} | NexaStore</title>
-+  <link rel="stylesheet" href="/vitrine-2026.css">
-+</head>
-+<body>
-+  <header class="topo">
-+    <nav class="miolo" aria-label="Gestão"><a href="/admin/">Painel NexaStore</a></nav>
-+  </header>
-+  <main class="miolo" id="conteudo">{% block conteudo %}{% endblock %}</main>
-+</body>
-+</html>
+@@ -0,0 +1,4 @@
++{% extends "gestor/base.html" %}
++{% block painel_titulo %}{% block titulo %}Comissões{% endblock %}{% endblock %}
++{% block painel_nav %}{% include "gestor/navegacao.html" with secao="financeiro" %}{% endblock %}
++{% block painel_corpo %}{% block conteudo %}{% endblock %}{% endblock %}
 diff --git a/afiliados/templates/afiliados/financeiro_editar.html b/afiliados/templates/afiliados/financeiro_editar.html
 new file mode 100644
-index 0000000..6845a96
+index 0000000..d38272d
 --- /dev/null
 +++ b/afiliados/templates/afiliados/financeiro_editar.html
-@@ -0,0 +1,20 @@
+@@ -0,0 +1,31 @@
 +{% extends "afiliados/financeiro_base.html" %}
 +{% block titulo %}Registrar comissões{% endblock %}
 +{% block conteudo %}
-+<section class="seccao">
-+  <p><a href="../../?mes={{ mes }}">Voltar às comissões</a></p>
-+  <h1>{{ plataforma }}: {{ mes }}</h1>
-+  <p>Use o mês do relatório de comissão, mesmo que o dinheiro tenha entrado depois. Informe <strong>zero só quando o relatório confirmar zero</strong>; deixe em branco se não conferiu.</p>
-+  <p>Exemplo de conferência: total validado de R$ 100, R$ 40 já creditados e nenhuma retenção deixam R$ 60 a receber. Os R$ 40 não entram no total pendente.</p>
-+  <p>Uma atualização substitui a conferência anterior desta plataforma para o mesmo mês.</p>
-+  <form method="post">
-+    {% csrf_token %}
-+    {{ form.as_p }}
-+    <button class="botao" type="submit">Salvar conferência</button>
-+  </form>
-+  <h2>Onde conferir</h2>
-+  <ul>
-+  {% for titulo, url in fontes %}<li><a href="{{ url }}" rel="noreferrer">{{ titulo }}</a></li>{% endfor %}
-+  </ul>
-+</section>
++{% url 'painel_afiliados:comissoes' as financeiro_url %}
++<div class="nx-cabecalho nx-cabecalho-editar">
++  <p class="nx-rotulo">{{ plataforma }} · {{ mes }}</p>
++  <h1>{% if existente %}Atualizar conferência{% else %}Registrar comissões{% endif %}</h1>
++  <p>Copie os valores do relatório ou do histórico de pagamentos do programa.</p>
++</div>
++<div class="nx-grade-edicao">
++  <section class="nexa-cartao nexa-secao">
++    <div class="nexa-secao-titulo"><div><h2>Valores conferidos</h2><p>Deixe em branco se não conferiu. Use zero só se o relatório confirmar.</p></div></div>
++    <form method="post" class="nx-formulario">
++      {% csrf_token %}{% include "gestor/campos.html" %}
++      <div class="nx-acoes">
++        <button class="nexa-botao nexa-botao-normal" type="submit">Salvar conferência</button>
++        <a class="nexa-botao nexa-botao-editar" href="{{ financeiro_url|default:'../../' }}?mes={{ mes }}">Voltar às comissões</a>
++      </div>
++    </form>
++  </section>
++  <aside class="nexa-cartao nexa-secao nx-contexto">
++    <p class="nx-rotulo">RELATÓRIOS DA PLATAFORMA</p>
++    <h2>Onde conferir</h2>
++    <ul class="nx-dicas">{% for titulo, url in fontes %}<li><a class="nexa-link" href="{{ url }}" rel="noreferrer">{{ titulo }}</a></li>{% endfor %}</ul>
++    <details class="nx-detalhes"><summary>Como o saldo é calculado?</summary>
++      <p>O que ainda falta receber é o total validado, menos o que já foi pago e os descontos aplicados, quando esses valores forem informados.</p>
++      <p>Uma atualização substitui o registro da mesma plataforma e mês.</p>
++    </details>
++  </aside>
++</div>
 +{% endblock %}
 diff --git a/afiliados/templates/afiliados/financeiro_lista.html b/afiliados/templates/afiliados/financeiro_lista.html
 new file mode 100644
-index 0000000..5905654
+index 0000000..f760967
 --- /dev/null
 +++ b/afiliados/templates/afiliados/financeiro_lista.html
-@@ -0,0 +1,46 @@
+@@ -0,0 +1,47 @@
 +{% extends "afiliados/financeiro_base.html" %}
 +{% load l10n %}
 +{% block conteudo %}
-+<section class="seccao">
++<div class="nx-cabecalho">
++  <p class="nx-rotulo">FINANCEIRO · AFILIADOS</p>
 +  <h1>Comissões</h1>
-+  <p>Registro privado conferido nos portais. Não sincroniza automaticamente nem conta o preço do produto como ganho.</p>
-+  <form method="get">
-+    <label for="competencia">Mês de referência</label>
++  <p>Confira o que está estimado, a receber ou já depositado, mês a mês.</p>
++</div>
++<section class="nexa-cartao nexa-secao nx-fin-filtros">
++  <div><h2>Mês de referência</h2><p class="nx-ajuda">Escolha o mês de competência do relatório, não o mês do depósito.</p></div>
++  <form method="get" class="nx-filtro-mes">
++    <label class="nx-acessivel" for="competencia">Mês do relatório</label>
 +    <input id="competencia" name="mes" type="month" value="{{ mes }}" required>
-+    <button type="submit">Ver mês</button>
++    <button class="nexa-botao nexa-botao-normal" type="submit">Ver mês</button>
 +  </form>
-+  {% if not tem_registro %}
-+  <p role="status"><strong>Nenhum relatório conferido para este mês.</strong> Isso não significa que os ganhos foram zero.</p>
-+  {% endif %}
 +</section>
-+<section class="seccao" aria-label="Comissões por plataforma">
-+  <div class="grade">
-+  {% for canal in canais %}
-+    <article class="card">
-+      <div class="card-info">
-+        <h2>{{ canal.rotulo }}</h2>
-+        {% if canal.registro %}
-+        {% with item=canal.registro %}
-+        <dl>
-+          <dt>Estimado, aguardando validação</dt>
-+          <dd>{% if item.estimado_pendente is not None %}R$ {{ item.estimado_pendente|localize }}{% else %}Não informado{% endif %}</dd>
-+          <dt>Confirmado, ainda a receber</dt>
-+          <dd>{% if item.saldo_confirmado_a_receber is not None %}R$ {{ item.saldo_confirmado_a_receber|localize }}{% else %}Não apurado{% endif %}</dd>
-+          <dt>Já recebido</dt>
-+          <dd>{% if item.pago is not None %}R$ {{ item.pago|localize }}{% else %}Não informado{% endif %}</dd>
-+        </dl>
-+        <p>Fonte declarada: {{ item.referencia }}. Conferido em {{ item.atualizado_em|date:"d/m/Y" }}.</p>
-+        {% endwith %}
-+        {% else %}
-+        <p>Nenhum registro desta plataforma.</p>
-+        {% endif %}
-+        <p><a class="botao" href="{{ canal.plataforma }}/{{ mes }}/">{% if canal.registro %}Atualizar conferência{% else %}Registrar valores conferidos{% endif %}</a></p>
-+        <ul>
-+          {% for titulo, url in canal.fontes %}<li><a href="{{ url }}" rel="noreferrer">{{ titulo }}</a></li>{% endfor %}
-+        </ul>
-+      </div>
-+    </article>
-+  {% endfor %}
-+  </div>
-+</section>
-+{% endblock %}
-diff --git a/afiliados/templates/gestor/catalogo_legado.html b/afiliados/templates/gestor/catalogo_legado.html
-new file mode 100644
-index 0000000..133e2fb
---- /dev/null
-+++ b/afiliados/templates/gestor/catalogo_legado.html
-@@ -0,0 +1,43 @@
-+{% extends "admin/base_site.html" %}
-+{% block title %}Catálogo da vitrine | NexaStore{% endblock %}
-+{% block extrastyle %}{{ block.super }}
-+<style>
-+.nexa-cat{max-width:1040px;margin:0 auto}.nexa-cat a:focus-visible,.nexa-cat button:focus-visible,.nexa-cat input:focus-visible,.nexa-cat select:focus-visible{outline:3px solid #ee9232;outline-offset:2px}
-+.nexa-cat .controls,.nexa-cat .paginacao{display:flex;gap:.65rem;flex-wrap:wrap;align-items:end;margin:1rem 0}.nexa-cat label{display:block;margin:0 0 .3rem}.nexa-cat .controls input,.nexa-cat select,.nexa-cat button{min-height:40px}.nexa-cat .controls input{box-sizing:border-box;width:100%}
-+.nexa-cat ol{list-style:none;margin:1rem 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:.75rem}.nexa-cat li.item{list-style:none;border:1px solid var(--border-color);border-radius:12px;padding:1rem;background:var(--darkened-bg);display:grid;gap:.55rem}.nexa-cat li h3{margin:0;font-size:1.08rem}.nexa-cat .paginacao a,.nexa-cat a.acao{min-height:40px;display:inline-flex;align-items:center}.nexa-cat textarea{max-width:100%;box-sizing:border-box}.nexa-cat form p{margin:1rem 0}
-+</style>
-+{% endblock %}
-+{% block breadcrumbs %}{% endblock %}
-+{% block content %}
-+<section class="nexa-cat">
-+<p><a href="{% url 'painel_afiliados:index' %}">← Voltar à visão geral</a></p>
-+{% if original %}
-+<p><a href="{% url 'painel_afiliados:catalogo_legado' %}">Voltar ao catálogo original</a></p>
-+<h1>Editar na vitrine</h1>
-+<p>{{ original.nome }} · {{ original.marca }}. O mesmo item continua com o mesmo endereço na vitrine.</p>
-+<form method="post" enctype="multipart/form-data">{% csrf_token %}{{ form.as_p }}<button type="submit">Salvar na vitrine</button></form>
-+{% else %}
-+<h1>Catálogo da vitrine</h1>
-+<p>Produtos do GitHub, agora pesquisáveis e editáveis aqui. Suas alterações não duplicam produtos nem apagam o catálogo original.</p>
-+<form class="controls" method="get">
-+<div><label for="nexa-q">Pesquisar produto, marca ou loja</label><input id="nexa-q" type="search" name="q" value="{{ q }}" maxlength="100"></div>
-+<div><label for="nexa-status">Visibilidade</label><select id="nexa-status" name="status">
-+<option value="">Todos</option><option value="ativo" {% if status_filtro == "ativo" %}selected{% endif %}>Visíveis</option>
-+<option value="oculto" {% if status_filtro == "oculto" %}selected{% endif %}>Ocultos</option></select></div><div><label for="nexa-canal">Loja</label><select id="nexa-canal" name="canal"><option value="">Todas</option>{% for valor, rotulo in canais %}<option value="{{ valor }}" {% if canal == valor %}selected{% endif %}>{{ rotulo }}</option>{% endfor %}</select></div><button type="submit">Filtrar</button>
-+</form>
-+<p>{{ total_itens }} produto{{ total_itens|pluralize:"s" }}</p>
-+<ol>
-+{% for produto in page %}
-+<li class="item"><strong>{{ produto.loja }} · {% if produto.oculto %}Oculto{% else %}Visível{% endif %}</strong>
-+<h3>{{ produto.nome }}</h3><span>{{ produto.marca }}{% if produto.ajustado %} · Ajustado no painel{% endif %}</span>
-+<a class="acao" href="{% url 'painel_afiliados:editar_catalogo_legado' produto.id %}">Editar produto</a></li>
-+{% empty %}<li>Nenhum produto encontrado com esses filtros.</li>{% endfor %}
-+</ol>
-+<nav class="paginacao" aria-label="Página do catálogo">
-+{% if page.has_previous %}<a href="?q={{ q|urlencode }}&amp;status={{ status_filtro|urlencode }}&amp;canal={{ canal|urlencode }}&amp;page={{ page.previous_page_number }}">Anterior</a>{% endif %}
-+<span>Página {{ page.number }} de {{ page.paginator.num_pages }}</span>
-+{% if page.has_next %}<a href="?q={{ q|urlencode }}&amp;status={{ status_filtro|urlencode }}&amp;canal={{ canal|urlencode }}&amp;page={{ page.next_page_number }}">Próxima</a>{% endif %}
-+</nav>
++{% if not tem_registro %}
++<p class="nx-aviso" role="status"><strong>Nenhum relatório conferido para este mês.</strong> Isso não significa que os ganhos foram zero.</p>
 +{% endif %}
-+</section>
++<div class="nx-grade-financeira" aria-label="Comissões por plataforma">
++  {% for canal in canais %}
++  {% url 'painel_afiliados:comissao_registrar' canal.plataforma mes as registro_url %}
++  <article class="nexa-cartao nexa-secao nx-plataforma">
++    <div class="nx-produto-topo"><h2>{{ canal.rotulo }}</h2><span class="nexa-status{% if canal.registro %} nexa-ativa{% endif %}">{% if canal.registro %}Conferido{% else %}Sem conferência{% endif %}</span></div>
++    {% if canal.registro %}
++    {% with item=canal.registro %}
++    <dl class="nx-valores">
++      <div><dt>Estimado</dt><dd>{% if item.estimado_pendente is not None %}R$ {{ item.estimado_pendente|localize }}{% else %}Não informado{% endif %}</dd></div>
++      <div><dt>A receber</dt><dd>{% if item.saldo_confirmado_a_receber is not None %}R$ {{ item.saldo_confirmado_a_receber|localize }}{% else %}Não apurado{% endif %}</dd></div>
++      <div><dt>Recebido</dt><dd>{% if item.pago is not None %}R$ {{ item.pago|localize }}{% else %}Não informado{% endif %}</dd></div>
++    </dl>
++    <p class="nx-ajuda nx-fonte">Fonte: {{ item.referencia }} · Conferido em {{ item.atualizado_em|date:"d/m/Y" }}.</p>
++    {% endwith %}
++    {% else %}
++    <p class="nx-ajuda nx-fonte">Nenhum registro desta plataforma.</p>
++    {% endif %}
++    <a class="nexa-botao nexa-botao-editar" href="{% if registro_url %}{{ registro_url }}{% else %}{{ canal.plataforma }}/{{ mes }}/{% endif %}">{% if canal.registro %}Atualizar conferência{% else %}Registrar valores conferidos{% endif %}</a>
++    <details class="nx-detalhes"><summary>Onde conferir os valores</summary>
++      <ul class="nx-dicas">
++        {% for titulo, url in canal.fontes %}<li><a class="nexa-link" href="{{ url }}" rel="noreferrer">{{ titulo }}</a></li>{% endfor %}
++      </ul>
++    </details>
++  </article>
++  {% endfor %}
++</div>
++<p class="nx-aviso"><strong>Registro manual.</strong> O painel não sincroniza automaticamente com as plataformas e não conta preço de produto como ganho.</p>
 +{% endblock %}
-diff --git a/afiliados/templates/gestor/index.html b/afiliados/templates/gestor/index.html
+diff --git a/afiliados/templates/gestor/base.html b/afiliados/templates/gestor/base.html
 new file mode 100644
-index 0000000..c6b8d45
+index 0000000..ff27790
 --- /dev/null
-+++ b/afiliados/templates/gestor/index.html
-@@ -0,0 +1,117 @@
++++ b/afiliados/templates/gestor/base.html
+@@ -0,0 +1,16 @@
 +{% extends "admin/base_site.html" %}
 +{% load static %}
-+{% block title %}Visão geral | Painel NexaStore{% endblock %}
++{% block title %}{% block painel_titulo %}Gestão{% endblock %} | Painel NexaStore{% endblock %}
++{% block branding %}{% include "gestor/marca.html" %}{% endblock %}
++{% block userlinks %}{% include "gestor/conta.html" %}{% endblock %}
++{% block welcome-msg %}{% endblock %}
 +{% block extrastyle %}{{ block.super }}<link rel="stylesheet" href="{% static 'afiliados/gestor.css' %}">{% endblock %}
 +{% block bodyclass %}{{ block.super }} nexa-gestao{% endblock %}
 +{% block breadcrumbs %}{% endblock %}
 +{% block content_title %}{% endblock %}
 +{% block sidebar %}{% endblock %}
-+{% block content %}
++{% block nav-sidebar %}{% endblock %}
++{% block content %}<div class="nexa-dashboard">
++  {% block painel_nav %}{% include "gestor/navegacao.html" %}{% endblock %}
++  {% block painel_corpo %}{% endblock %}
++</div>{% endblock %}
+diff --git a/afiliados/templates/gestor/campos.html b/afiliados/templates/gestor/campos.html
+new file mode 100644
+index 0000000..8a62890
+--- /dev/null
++++ b/afiliados/templates/gestor/campos.html
+@@ -0,0 +1,12 @@
++{{ form.non_field_errors }}
++{% for hidden in form.hidden_fields %}{{ hidden }}{{ hidden.errors }}{% endfor %}
++<div class="nx-campos">
++  {% for field in form.visible_fields %}
++  <div class="nx-campo{% if field.widget_type == 'checkbox' %} nx-check{% endif %}{% if field.name == 'referencia' or field.name == 'descricao' or field.name == 'comprovado' or field.name == 'imagem' %} nx-campo-largo{% endif %}{% if field.errors %} nx-invalido{% endif %}">
++    {% if field.widget_type == 'checkbox' %}<div class="nx-checkbox">{{ field }}{{ field.label_tag }}</div>
++    {% else %}{{ field.label_tag }}{{ field }}{% endif %}
++    {% if field.help_text %}<div id="{{ field.auto_id }}_helptext" class="nx-ajuda">{{ field.help_text }}</div>{% endif %}
++    {{ field.errors }}
++  </div>
++  {% endfor %}
++</div>
+diff --git a/afiliados/templates/gestor/catalogo_legado.html b/afiliados/templates/gestor/catalogo_legado.html
+new file mode 100644
+index 0000000..73626fb
+--- /dev/null
++++ b/afiliados/templates/gestor/catalogo_legado.html
+@@ -0,0 +1,71 @@
++{% extends "gestor/base.html" %}
++{% block painel_titulo %}{% if original %}Editar produto{% else %}Catálogo da vitrine{% endif %}{% endblock %}
++{% block painel_nav %}{% include "gestor/navegacao.html" with secao="catalogo" %}{% endblock %}
++{% block painel_corpo %}
++{% url 'painel_afiliados:catalogo_legado' as catalogo_url %}
++{% if original %}
++<div class="nx-cabecalho nx-cabecalho-editar">
++  <p class="nx-rotulo">CATÁLOGO ORIGINAL</p>
++  <h1>Editar produto</h1>
++  <p><strong>{{ original.nome }}</strong> · {{ original.marca }}</p>
++</div>
++<div class="nx-grade-edicao">
++  <section class="nexa-cartao nexa-secao">
++    <div class="nexa-secao-titulo"><div><h2>Dados na vitrine</h2><p>Essas alterações se aplicam ao item existente, sem duplicá-lo.</p></div></div>
++    <form class="nx-formulario" method="post" enctype="multipart/form-data">
++      {% csrf_token %}{% include "gestor/campos.html" %}
++      <div class="nx-acoes">
++        <button class="nexa-botao nexa-botao-normal" type="submit">Salvar na vitrine</button>
++        <a class="nexa-botao nexa-botao-editar" href="{{ catalogo_url }}">Voltar ao catálogo</a>
++      </div>
++    </form>
++  </section>
++  <aside class="nexa-cartao nexa-secao nx-contexto">
++    <p class="nx-rotulo">ANTES DE PUBLICAR</p>
++    <h2>Como funciona</h2>
++    <ul class="nx-dicas">
++      <li><strong>Visível:</strong> clientes podem encontrar o produto na vitrine.</li>
++      <li><strong>Oculto:</strong> retira da vitrine sem apagar o produto do catálogo original.</li>
++      <li>Use uma foto que você tem direito de publicar e o link gerado pelo programa de afiliados.</li>
++    </ul>
++  </aside>
++</div>
++{% else %}
++<div class="nx-cabecalho">
++  <p class="nx-rotulo">VITRINE EXISTENTE</p>
++  <h1>Catálogo da vitrine</h1>
++  <p>Encontre e edite os produtos que vieram do GitHub sem mudar seus endereços nem duplicá-los.</p>
++</div>
++<section class="nexa-cartao nexa-secao" aria-labelledby="catalogo-filtros">
++  <div class="nexa-secao-titulo"><h2 id="catalogo-filtros">Buscar no catálogo original</h2></div>
++  <form class="nexa-filtros" method="get">
++    <label>Produto, marca ou loja<input type="search" name="q" value="{{ q }}" maxlength="100" placeholder="Ex.: cafeteira, Logitech"></label>
++    <label>Loja<select name="canal"><option value="">Todas</option>{% for valor, rotulo in canais %}<option value="{{ valor }}"{% if canal == valor %} selected{% endif %}>{{ rotulo }}</option>{% endfor %}</select></label>
++    <label>Visibilidade<select name="status">
++      <option value="">Todos</option><option value="ativo"{% if status_filtro == "ativo" %} selected{% endif %}>Visíveis</option>
++      <option value="oculto"{% if status_filtro == "oculto" %} selected{% endif %}>Ocultos</option>
++    </select></label>
++    <button class="nexa-botao nexa-botao-normal" type="submit">Filtrar</button>
++    {% if q or canal or status_filtro %}<a class="nexa-link nexa-limpar" href="{{ catalogo_url }}">Limpar filtros</a>{% endif %}
++  </form>
++</section>
++<p class="nx-contagem-externa">{{ total_itens }} produto{{ total_itens|pluralize:"s" }}</p>
++<ul class="nx-grade-catalogo">
++  {% for produto in page %}
++  <li class="nexa-cartao nx-produto">
++    <div class="nx-produto-topo"><span class="nx-loja">{{ produto.loja }}</span><span class="nexa-status {% if not produto.oculto %}nexa-ativa{% endif %}">{% if produto.oculto %}Oculto{% else %}Visível{% endif %}</span></div>
++    <h2>{{ produto.nome }}</h2>
++    <p>{{ produto.marca }}{% if produto.ajustado %} · Ajustado no painel{% endif %}</p>
++    <a class="nexa-botao nexa-botao-editar" href="{% url 'painel_afiliados:editar_catalogo_legado' produto.id %}" aria-label="Editar {{ produto.nome }}">Editar produto</a>
++  </li>
++  {% empty %}<li class="nexa-cartao nexa-secao nx-vazio"><strong>Nenhum produto encontrado com esses filtros.</strong></li>{% endfor %}
++</ul>
++{% if page.has_other_pages %}
++<nav class="nexa-paginacao" aria-label="Páginas do catálogo">
++{% if page.has_previous %}<a href="?q={{ q|urlencode }}&amp;status={{ status_filtro|urlencode }}&amp;canal={{ canal|urlencode }}&amp;page={{ page.previous_page_number }}">← Anterior</a>{% endif %}
++<span>Página {{ page.number }} de {{ page.paginator.num_pages }}</span>
++{% if page.has_next %}<a href="?q={{ q|urlencode }}&amp;status={{ status_filtro|urlencode }}&amp;canal={{ canal|urlencode }}&amp;page={{ page.next_page_number }}">Próxima →</a>{% endif %}
++</nav>
++{% endif %}
++{% endif %}
++{% endblock %}
+diff --git a/afiliados/templates/gestor/conta.html b/afiliados/templates/gestor/conta.html
+new file mode 100644
+index 0000000..9c86d67
+--- /dev/null
++++ b/afiliados/templates/gestor/conta.html
+@@ -0,0 +1,8 @@
++{% url 'painel_afiliados:password_change' as senha_url %}
++{% url 'painel_afiliados:logout' as sair_url %}
++{% if site_url %}<a href="{{ site_url }}">Ver a vitrine</a>{% endif %}
++{% if senha_url and user.has_usable_password %}<a href="{{ senha_url }}">Alterar senha</a>{% endif %}
++{% if sair_url %}<form id="logout-form" method="post" action="{{ sair_url }}">
++  {% csrf_token %}<button type="submit">Sair</button>
++</form>{% endif %}
++{% include "admin/color_theme_toggle.html" %}
+diff --git a/afiliados/templates/gestor/index.html b/afiliados/templates/gestor/index.html
+new file mode 100644
+index 0000000..b97a239
+--- /dev/null
++++ b/afiliados/templates/gestor/index.html
+@@ -0,0 +1,102 @@
++{% extends "gestor/base.html" %}
++{% block painel_titulo %}Visão geral{% endblock %}
++{% block painel_nav %}{% include "gestor/navegacao.html" with secao="inicio" %}{% endblock %}
++{% block painel_corpo %}
 +{% url 'painel_afiliados:index' as inicio_url %}
 +{% url 'painel_afiliados:afiliados_ofertaafiliada_add' as adicionar_url %}
 +{% url 'painel_afiliados:catalogo_legado' as legado_url %}
 +{% url 'painel_afiliados:comissoes' as comissoes_url %}
-+<div class="nexa-dashboard">
 +  <section class="nexa-hero">
 +    <div>
 +      <p class="nexa-selo"><span></span> ÁREA DO GESTOR</p>
 +      <h1 id="gestor-titulo">Gestão da NexaStore</h1>
-+      <p>Organize suas ofertas de afiliado e acompanhe o que está publicado na vitrine.</p>
++      <p>Organize seus anúncios, encontre produtos e acompanhe as alterações que você fez.</p>
 +    </div>
 +    {% if pode_criar_oferta %}<a class="nexa-botao nexa-botao-destaque" href="{{ adicionar_url }}">+ Nova oferta</a>{% endif %}
 +  </section>
 +
-+  <nav class="nexa-nav" aria-label="Seções do painel">
-+    <a href="#ofertas">Gerenciar ofertas</a>
-+    {% if legado_url %}<a href="{{ legado_url }}">Catálogo da vitrine</a>{% endif %}
-+    {% if comissoes_url %}<a href="{{ comissoes_url }}">Comissões</a>{% endif %}
-+    <a href="#atividade">Ações recentes</a>
-+  </nav>
-+
 +  <div class="nexa-metricas" aria-label="Resumo do catálogo">
 +    <a class="nexa-cartao nexa-metrica" href="{{ inicio_url }}?status=ativa#ofertas">
-+      <span>Ofertas ativas</span><strong>{{ totais.ativas }}</strong><small>Publicadas pelo painel</small>
++      <span>Novas ofertas ativas</span><strong>{{ totais.ativas }}</strong><small>Publicadas pelo gestor</small>
 +    </a>
 +    <a class="nexa-cartao nexa-metrica" href="{{ inicio_url }}?status=rascunho#ofertas">
 +      <span>Rascunhos</span><strong>{{ totais.rascunhos }}</strong><small>Não aparecem na vitrine</small>
@@ -1647,15 +1837,14 @@ index 0000000..c6b8d45
 +    </div>
 +    {% if legado_url and qt_legado is not None %}
 +    <a class="nexa-cartao nexa-metrica" href="{{ legado_url }}">
-+      <span>Catálogo original</span><strong>{{ qt_legado }}</strong><small>Itens mantidos no GitHub</small>
++      <span>Catálogo original</span><strong>{{ qt_legado }}</strong><small>Itens de origem GitHub</small>
 +    </a>
 +    {% endif %}
 +  </div>
 +
 +  <section class="nexa-cartao nexa-secao" id="ofertas" aria-labelledby="ofertas-titulo">
 +    <div class="nexa-secao-titulo">
-+      <div><h2 id="ofertas-titulo">Ofertas do painel</h2><p>Pesquise em toda a vitrine ou filtre por plataforma e publicação.</p></div>
-+      {% if legado_url %}<a class="nexa-link" href="{{ legado_url }}">Ver catálogo original →</a>{% endif %}
++      <div><h2 id="ofertas-titulo">Pesquisar ofertas</h2><p>Pesquise em toda a vitrine ou filtre por plataforma e publicação.</p></div>
 +    </div>
 +    <form class="nexa-filtros" action="{{ inicio_url }}#ofertas" method="get">
 +      <label>Pesquisar <input type="search" name="q" value="{{ q }}" maxlength="150" placeholder="Ex.: fone, mouse, cadeira"></label>
@@ -1673,7 +1862,7 @@ index 0000000..c6b8d45
 +      {% if q or canal or status %}<a class="nexa-link nexa-limpar" href="{{ inicio_url }}#ofertas">Limpar filtros</a>{% endif %}
 +    </form>
 +    {% if amostra_legado %}
-+    <h3>Resultados no catálogo original ({{ total_legado_filtrado }})</h3>
++    <h3 class="nx-subtitulo">Resultados no catálogo original ({{ total_legado_filtrado }})</h3>
 +    <ul class="nexa-registros">
 +      {% for item in amostra_legado %}
 +      <li class="nexa-registro"><div><strong>{{ item.nome }}</strong><small>{{ item.loja }}</small></div>
@@ -1681,9 +1870,9 @@ index 0000000..c6b8d45
 +      <a class="nexa-botao nexa-botao-editar" href="{% url 'painel_afiliados:editar_catalogo_legado' item.id %}">Editar</a></li>
 +      {% endfor %}
 +    </ul>
-+    <p><a href="{{ legado_url }}?q={{ q|urlencode }}&amp;canal={{ canal|urlencode }}&amp;status={{ status_legado|urlencode }}">Ver todos os resultados do catálogo original</a></p>
++    <p class="nx-ver-todos"><a class="nexa-link" href="{{ legado_url }}?q={{ q|urlencode }}&amp;canal={{ canal|urlencode }}&amp;status={{ status_legado|urlencode }}">Ver todos os resultados do catálogo original</a></p>
 +    {% endif %}
-+    <p class="nexa-contagem">Cadastradas pelo painel: {{ ofertas.paginator.count }} resultado{{ ofertas.paginator.count|pluralize }}</p>
++    <p class="nexa-contagem">Criadas no painel: {{ ofertas.paginator.count }} resultado{{ ofertas.paginator.count|pluralize }}</p>
 +    <ul class="nexa-registros">
 +      {% for oferta in ofertas %}
 +      <li class="nexa-registro">
@@ -1710,7 +1899,7 @@ index 0000000..c6b8d45
 +  </section>
 +
 +  <section class="nexa-cartao nexa-secao" id="atividade" aria-labelledby="atividade-titulo">
-+    <div class="nexa-secao-titulo"><div><h2 id="atividade-titulo">Ações recentes</h2><p>Histórico real de criações e alterações feitas pelo painel.</p></div></div>
++    <div class="nexa-secao-titulo"><div><h2 id="atividade-titulo">Ações recentes</h2><p>Toque no nome de uma oferta para abrir a edição.</p></div></div>
 +    <ul class="nexa-registros">
 +      {% for evento in recentes %}
 +      <li class="nexa-registro nexa-evento">
@@ -1720,7 +1909,139 @@ index 0000000..c6b8d45
 +      {% empty %}<li class="nexa-vazio">As primeiras ações aparecem aqui quando você criar ou editar uma oferta.</li>{% endfor %}
 +    </ul>
 +  </section>
++{% endblock %}
+diff --git a/afiliados/templates/gestor/login.html b/afiliados/templates/gestor/login.html
+new file mode 100644
+index 0000000..2ff1d98
+--- /dev/null
++++ b/afiliados/templates/gestor/login.html
+@@ -0,0 +1,6 @@
++{% extends "admin/login.html" %}
++{% load static %}
++{% block bodyclass %}{{ block.super }} nexa-gestao nexa-acesso{% endblock %}
++{% block extrastyle %}{{ block.super }}<link rel="stylesheet" href="{% static 'afiliados/gestor.css' %}">{% endblock %}
++{% block branding %}<div id="site-name"><span class="nx-marca" aria-hidden="true">N</span> NexaStore <span class="nx-marca-painel">Gestor</span></div>{% endblock %}
++{% block content %}<div class="nx-login-intro"><h1>Entre no painel</h1><p>Use a conta de gestor da NexaStore.</p></div>{{ block.super }}{% endblock %}
+diff --git a/afiliados/templates/gestor/marca.html b/afiliados/templates/gestor/marca.html
+new file mode 100644
+index 0000000..ef6bb2e
+--- /dev/null
++++ b/afiliados/templates/gestor/marca.html
+@@ -0,0 +1,2 @@
++{% url 'painel_afiliados:index' as nx_home %}
++<div id="site-name">{% if nx_home %}<a href="{{ nx_home }}">{% endif %}<span class="nx-marca" aria-hidden="true">N</span> NexaStore <span class="nx-marca-painel">Gestor</span>{% if nx_home %}</a>{% endif %}</div>
+diff --git a/afiliados/templates/gestor/navegacao.html b/afiliados/templates/gestor/navegacao.html
+new file mode 100644
+index 0000000..2f30b8b
+--- /dev/null
++++ b/afiliados/templates/gestor/navegacao.html
+@@ -0,0 +1,10 @@
++{% url 'painel_afiliados:index' as gestao_url %}
++{% url 'painel_afiliados:catalogo_legado' as catalogo_url %}
++{% url 'painel_afiliados:comissoes' as financeiro_url %}
++{% if gestao_url %}
++<nav class="nx-tabs" aria-label="Seções da NexaStore">
++  <a href="{{ gestao_url }}"{% if secao == "inicio" %} aria-current="page"{% endif %}>Visão geral</a>
++  {% if catalogo_url %}<a href="{{ catalogo_url }}"{% if secao == "catalogo" %} aria-current="page"{% endif %}>Catálogo</a>{% endif %}
++  {% if financeiro_url %}<a href="{{ financeiro_url }}"{% if secao == "financeiro" %} aria-current="page"{% endif %}>Comissões</a>{% endif %}
++</nav>
++{% endif %}
+diff --git a/afiliados/templates/gestor/oferta_form.html b/afiliados/templates/gestor/oferta_form.html
+new file mode 100644
+index 0000000..b08e4a5
+--- /dev/null
++++ b/afiliados/templates/gestor/oferta_form.html
+@@ -0,0 +1,36 @@
++{% extends "gestor/base.html" %}
++{% block painel_titulo %}{% if add %}Nova oferta{% else %}Editar oferta{% endif %}{% endblock %}
++{% block painel_nav %}{% if not is_popup %}{% include "gestor/navegacao.html" %}{% endif %}{% endblock %}
++{% block painel_corpo %}
++{% url 'painel_afiliados:index' as inicio_url %}
++<div class="nx-cabecalho nx-cabecalho-editar">
++  <p class="nx-rotulo">OFERTA DE AFILIADO</p>
++  <h1>{% if add %}Nova oferta{% else %}Editar oferta{% endif %}</h1>
++  {% if add %}<p>Crie um anúncio com seu link de afiliado. Você pode salvar em rascunho e publicar depois.</p>
++  {% else %}<p>{{ original.titulo }}</p>{% endif %}
 +</div>
++<div class="nx-grade-edicao">
++  <section class="nexa-cartao nexa-secao">
++    <div class="nexa-secao-titulo"><div><h2>Informações da oferta</h2><p>Preencha os dados que vão aparecer para o cliente.</p></div></div>
++    <form class="nx-formulario" method="post" {% if form_url %}action="{{ form_url }}"{% endif %} enctype="multipart/form-data" id="{{ opts.model_name }}_form">
++      {% csrf_token %}
++      {% if is_popup %}<input type="hidden" name="{{ is_popup_var }}" value="1">{% endif %}
++      {% if to_field %}<input type="hidden" name="{{ to_field_var }}" value="{{ to_field }}">{% endif %}
++      {% include "gestor/campos.html" with form=adminform.form %}
++      <div class="nx-acoes">
++        <button class="nexa-botao nexa-botao-normal" type="submit" name="_save">Salvar oferta</button>
++        <a class="nexa-botao nexa-botao-editar" href="{{ inicio_url }}#ofertas">Voltar às ofertas</a>
++      </div>
++    </form>
++  </section>
++  <aside class="nexa-cartao nexa-secao nx-contexto">
++    <p class="nx-rotulo">ANTES DE PUBLICAR</p>
++    <h2>Três coisas para conferir</h2>
++    <ul class="nx-dicas">
++      <li>O link foi gerado na sua conta de afiliado. Um link comum não registra comissão.</li>
++      <li>A foto é sua ou o uso dela foi autorizado.</li>
++      <li>Marque <strong>Ativa</strong> para publicar ou <strong>Rascunho</strong> para deixar oculta.</li>
++    </ul>
++  </aside>
++</div>
++{% endblock %}
+diff --git a/afiliados/templates/gestor/oferta_lista.html b/afiliados/templates/gestor/oferta_lista.html
+new file mode 100644
+index 0000000..dd9a4e8
+--- /dev/null
++++ b/afiliados/templates/gestor/oferta_lista.html
+@@ -0,0 +1,15 @@
++{% extends "admin/change_list.html" %}
++{% load static %}
++{% block branding %}{% include "gestor/marca.html" %}{% endblock %}
++{% block userlinks %}{% include "gestor/conta.html" %}{% endblock %}
++{% block welcome-msg %}{% endblock %}
++{% block bodyclass %}{{ block.super }} nexa-gestao nexa-lista-admin{% endblock %}
++{% block extrastyle %}{{ block.super }}<link rel="stylesheet" href="{% static 'afiliados/gestor.css' %}">{% endblock %}
++{% block breadcrumbs %}{% endblock %}
++{% block nav-sidebar %}{% endblock %}
++{% block content_title %}{% endblock %}
++{% block content %}<div class="nexa-dashboard">
++  {% include "gestor/navegacao.html" %}
++  <div class="nx-cabecalho"><p class="nx-rotulo">CADASTRADAS PELO GESTOR</p><h1>Ofertas de afiliados</h1><p>Pesquise e filtre suas ofertas, ou volte à visão geral para pesquisar também no catálogo original.</p></div>
++  <div class="nexa-cartao nexa-secao nx-lista-sec">{{ block.super }}</div>
++</div>{% endblock %}
+diff --git a/afiliados/templates/gestor/senha.html b/afiliados/templates/gestor/senha.html
+new file mode 100644
+index 0000000..35e943b
+--- /dev/null
++++ b/afiliados/templates/gestor/senha.html
+@@ -0,0 +1,15 @@
++{% extends "gestor/base.html" %}
++{% block painel_titulo %}Alterar senha{% endblock %}
++{% block painel_corpo %}
++{% url 'painel_afiliados:index' as inicio_url %}
++<div class="nx-cabecalho nx-cabecalho-editar"><p class="nx-rotulo">SUA CONTA</p><h1>Alterar senha</h1><p>Confirme sua senha atual antes de cadastrar outra.</p></div>
++<section class="nexa-cartao nexa-secao nx-conta-form">
++  <form class="nx-formulario" method="post">
++    {% csrf_token %}{% include "gestor/campos.html" %}
++    <div class="nx-acoes">
++      <button class="nexa-botao nexa-botao-normal" type="submit">Salvar nova senha</button>
++      <a class="nexa-botao nexa-botao-editar" href="{{ inicio_url }}">Cancelar</a>
++    </div>
++  </form>
++</section>
++{% endblock %}
+diff --git a/afiliados/templates/gestor/senha_pronta.html b/afiliados/templates/gestor/senha_pronta.html
+new file mode 100644
+index 0000000..66b03f4
+--- /dev/null
++++ b/afiliados/templates/gestor/senha_pronta.html
+@@ -0,0 +1,7 @@
++{% extends "gestor/base.html" %}
++{% block painel_titulo %}Senha alterada{% endblock %}
++{% block painel_corpo %}
++{% url 'painel_afiliados:index' as inicio_url %}
++<div class="nx-cabecalho nx-cabecalho-editar"><p class="nx-rotulo">SUA CONTA</p><h1>Senha alterada</h1><p>A nova senha está ativa.</p></div>
++<a class="nexa-botao nexa-botao-normal" href="{{ inicio_url }}">Voltar à gestão</a>
 +{% endblock %}
 diff --git a/afiliados/tests.py b/afiliados/tests.py
 new file mode 100644
@@ -2068,6 +2389,72 @@ index 0000000..796ed4d
 +        self.assertEqual(len(pagina.context["ofertas"]), 2)
 +        self.assertContains(pagina, "Página 2 de 2")
 +        self.assertContains(pagina, "q=Mouse&amp;canal=shopee&amp;page=1#ofertas")
+diff --git a/afiliados/tests_gestor_aparencia.py b/afiliados/tests_gestor_aparencia.py
+new file mode 100644
+index 0000000..73214ac
+--- /dev/null
++++ b/afiliados/tests_gestor_aparencia.py
+@@ -0,0 +1,60 @@
++from pathlib import Path
++
++from django.conf import settings
++from django.contrib.auth import get_user_model
++from django.test import TestCase, override_settings
++from django.urls import reverse
++
++from lojas.models import Loja
++
++
++@override_settings(
++    ROOT_URLCONF="plataforma.urls_painel",
++    PANEL_STOREFRONT_DIR=Path(settings.BASE_DIR) / "vitrine-publica",
++    NEXA_AFFILIATE_STORE_SLUG="nexastore",
++    NEXA_PANEL_SMOKE=False,
++    STORAGES={
++        "default": {"BACKEND": "afiliados.storage.PainelDatabaseStorage"},
++        "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
++    },
++)
++class GestorAparenciaTests(TestCase):
++    def setUp(self):
++        self.gestor = get_user_model().objects.create_superuser("gestor-ui", password="teste-interface-1#")
++        Loja.objects.create(nome="NexaStore", slug="nexastore", dono=self.gestor)
++
++    def test_telas_privadas_usam_o_mesmo_menu_e_estilo(self):
++        self.client.force_login(self.gestor)
++        rotas = [
++            ("index", [], "Gestão da NexaStore"), ("catalogo_legado", [], "Catálogo da vitrine"),
++            ("editar_catalogo_legado", ["amz-b074l9l5kz"], "Editar produto"),
++            ("afiliados_ofertaafiliada_add", [], "Nova oferta"),
++            ("afiliados_ofertaafiliada_changelist", [], "Ofertas de afiliados"),
++            ("comissoes", [], "Nenhum relatório conferido"),
++            ("comissao_registrar", ["shopee", "2025-11"], "Registrar comissões"),
++            ("password_change", [], "Alterar senha"),
++            ("password_change_done", [], "Senha alterada"),
++        ]
++        for nome, args, texto in rotas:
++            with self.subTest(rota=nome):
++                resposta = self.client.get(reverse(f"painel_afiliados:{nome}", args=args), secure=True)
++                self.assertContains(resposta, texto)
++                self.assertContains(resposta, 'aria-label="Seções da NexaStore"', count=1)
++                self.assertContains(resposta, "gestor.css", count=1)
++                self.assertNotContains(resposta, 'id="nav-sidebar"')
++
++    def test_cadastro_retorna_a_lista_e_mantem_as_validacoes(self):
++        self.client.force_login(self.gestor)
++        rota = reverse("painel_afiliados:afiliados_ofertaafiliada_add")
++        dados = {"titulo": "Cafeteira", "canal": "amazon",
++                 "url": "https://www.amazon.com.br/dp/123", "status": "rascunho"}
++        erro = self.client.post(rota, {**dados, "url": "https://example.com/123"}, secure=True)
++        self.assertContains(erro, "Informe um link HTTPS")
++        destino = reverse("painel_afiliados:index") + "#ofertas"
++        salvo = self.client.post(rota, dados, secure=True)
++        self.assertRedirects(salvo, destino, fetch_redirect_response=False)
++
++    def test_login_sem_expor_navegacao_privada(self):
++        r = self.client.get(reverse("painel_afiliados:login"), secure=True)
++        self.assertContains(r, "Entre no painel")
++        self.assertNotContains(r, 'aria-label="Seções da NexaStore"')
 diff --git a/afiliados/tests_legado.py b/afiliados/tests_legado.py
 new file mode 100644
 index 0000000..8f04d1a
@@ -2583,10 +2970,10 @@ index 0000000..282ff21
 +]
 diff --git a/plataforma/urls_painel.py b/plataforma/urls_painel.py
 new file mode 100644
-index 0000000..da6e7fb
+index 0000000..0e08c43
 --- /dev/null
 +++ b/plataforma/urls_painel.py
-@@ -0,0 +1,99 @@
+@@ -0,0 +1,103 @@
 +"""Somente vitrine, catálogo publicado, mídias afiliadas e admin privado."""
 +from functools import partial
 +from pathlib import Path
@@ -2597,7 +2984,7 @@ index 0000000..da6e7fb
 +from django.urls import include, path, re_path
 +from django.views.decorators.http import require_safe
 +
-+from afiliados.admin import OfertaAfiliadaAdmin
++from afiliados.admin import OfertaAfiliadaGestorAdmin
 +from afiliados import catalogo_legado
 +from afiliados.gestor import contexto_gestor
 +from afiliados.financeiro import financeiro_url_patterns
@@ -2610,6 +2997,10 @@ index 0000000..da6e7fb
 +    site_title = "Painel NexaStore"
 +    index_title = "Visão geral"
 +    index_template = "gestor/index.html"
++    enable_nav_sidebar = False
++    login_template = "gestor/login.html"
++    password_change_template = "gestor/senha.html"
++    password_change_done_template = "gestor/senha_pronta.html"
 +
 +    def index(self, request, extra_context=None):
 +        return super().index(request, {**contexto_gestor(request), **(extra_context or {})})
@@ -2626,7 +3017,7 @@ index 0000000..da6e7fb
 +
 +
 +painel = PainelSite(name="painel_afiliados")
-+painel.register(OfertaAfiliada, OfertaAfiliadaAdmin)
++painel.register(OfertaAfiliada, OfertaAfiliadaGestorAdmin)
 +
 +TIPOS_ESTATICOS = {
 +    ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8",
