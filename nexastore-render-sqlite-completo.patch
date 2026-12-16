@@ -339,10 +339,10 @@ new file mode 100644
 index 0000000..e69de29
 diff --git a/afiliados/admin.py b/afiliados/admin.py
 new file mode 100644
-index 0000000..6667f6d
+index 0000000..26c5fbb
 --- /dev/null
 +++ b/afiliados/admin.py
-@@ -0,0 +1,114 @@
+@@ -0,0 +1,115 @@
 +from io import BytesIO
 +from uuid import uuid4
 +
@@ -372,6 +372,7 @@ index 0000000..6667f6d
 +            "titulo": "Digite o nome que o cliente verá na vitrine.",
 +            "canal": "Escolha a mesma loja em que você gerou o link.",
 +            "url": "Cole o link gerado na sua conta de afiliado. Um link comum não registra comissão.",
++            "imagem": "Opcional. Envie só uma foto real deste modelo e variante, própria ou autorizada para uso na NexaStore. Não use imagens geradas ou de produtos parecidos. Sem foto, a oferta aparece apenas com texto.",
 +            "status": "Rascunho fica oculto. Ativa publica na vitrine. Para retirar a oferta, volte para rascunho.",
 +            "destaque": "Ofertas ativas marcadas aqui aparecem antes das outras.",
 +        }
@@ -1968,7 +1969,7 @@ index 0000000..8a62890
 +</div>
 diff --git a/afiliados/templates/gestor/catalogo_legado.html b/afiliados/templates/gestor/catalogo_legado.html
 new file mode 100644
-index 0000000..73626fb
+index 0000000..76d9407
 --- /dev/null
 +++ b/afiliados/templates/gestor/catalogo_legado.html
 @@ -0,0 +1,71 @@
@@ -2000,7 +2001,7 @@ index 0000000..73626fb
 +    <ul class="nx-dicas">
 +      <li><strong>Visível:</strong> clientes podem encontrar o produto na vitrine.</li>
 +      <li><strong>Oculto:</strong> retira da vitrine sem apagar o produto do catálogo original.</li>
-+      <li>Use uma foto que você tem direito de publicar e o link gerado pelo programa de afiliados.</li>
++      <li>Se enviar foto, use uma imagem real deste modelo e variante, com autorização de publicação. Use o link do programa de afiliados.</li>
 +    </ul>
 +  </aside>
 +</div>
@@ -2285,7 +2286,7 @@ index 0000000..08b6921
 +{% endif %}
 diff --git a/afiliados/templates/gestor/oferta_form.html b/afiliados/templates/gestor/oferta_form.html
 new file mode 100644
-index 0000000..b08e4a5
+index 0000000..7f1ee87
 --- /dev/null
 +++ b/afiliados/templates/gestor/oferta_form.html
 @@ -0,0 +1,36 @@
@@ -2319,7 +2320,7 @@ index 0000000..b08e4a5
 +    <h2>Três coisas para conferir</h2>
 +    <ul class="nx-dicas">
 +      <li>O link foi gerado na sua conta de afiliado. Um link comum não registra comissão.</li>
-+      <li>A foto é sua ou o uso dela foi autorizado.</li>
++      <li>Se incluir foto, ela é real, mostra o modelo exato e você tem autorização de uso.</li>
 +      <li>Marque <strong>Ativa</strong> para publicar ou <strong>Rascunho</strong> para deixar oculta.</li>
 +    </ul>
 +  </aside>
@@ -3628,12 +3629,65 @@ index 0000000..5ba4124
 +assert.deepEqual(Object.keys(configurar("https://nexastore-painel-smoke.onrender.com").handlers), []);
 +assert.ok(configurar("https://nexastoreofficial.com.br").handlers.click);
 +console.log("Cliques: envio anônimo e não bloqueante, ativação limitada ao domínio oficial.");
+diff --git a/scripts/testar-fotos-vitrine.cjs b/scripts/testar-fotos-vitrine.cjs
+new file mode 100644
+index 0000000..da7f1ec
+--- /dev/null
++++ b/scripts/testar-fotos-vitrine.cjs
+@@ -0,0 +1,47 @@
++"use strict";
++const assert = require("node:assert/strict");
++const fs = require("node:fs");
++const vm = require("node:vm");
++
++const codigo = fs.readFileSync("vitrine-publica/mercado.js", "utf8");
++const foto = "/media/nexastore-afiliados/" + "a".repeat(32) + ".webp";
++const link = "https://www.amazon.com.br/dp/B074L9L5KZ?tag=nexastore014-20";
++function render(pagina, produto) {
++  const nos = new Map();
++  const elemento = chave => {
++    if (!nos.has(chave)) nos.set(chave, {innerHTML:"", hidden:false});
++    return nos.get(chave);
++  };
++  vm.runInNewContext(codigo, {
++    window: {NEXA_OFERTAS_APROVADAS:[produto]},
++    location: {search:"?id=amz-b074l9l5kz"},
++    URLSearchParams,
++    localStorage:{getItem:()=>null},
++    document:{
++      body:{dataset:{page:pagina}},
++      querySelectorAll:()=>[],
++      querySelector:chave=>chave.startsWith("[") ? null : elemento(chave),
++      addEventListener(){},
++    }
++  });
++  return nos.get(pagina === "home" ? "#produtos-selecao" : "#detalhe-produto").innerHTML;
++}
++const oferta = {id:"amz-b074l9l5kz", nome:"Mouse para <teste>", marca:"Marca",
++                loja:"Amazon", categoria:"tecnologia", ilustracao:"mouse", descricao:"Descrição", link_afiliado:link};
++for (const pagina of ["home","produto"]) {
++  const sem = render(pagina, oferta);
++  assert.ok(!/<img|arte-card|arte-detalhe|ilustra/i.test(sem), "Não deve renderizar imagens artificiais nem reservar moldura vazia.");
++  assert.ok(sem.includes(link));
++  for (const invalida of ["https://outro.example/foto.jpg", "img/arte.webp", "//outro.example/foto.webp", foto+"?a=b"]) {
++    assert.ok(!render(pagina,{...oferta,imagem_ajustada:invalida}).includes("<img"));
++  }
++  const com = render(pagina, {...oferta, imagem_ajustada:foto});
++  assert.ok(com.includes(`src="${foto}"`));
++  assert.ok(com.includes('alt="Mouse para &lt;teste&gt;"'));
++  assert.ok(com.includes(link));
++  assert.ok(!com.includes("Ilustração"));
++}
++const guia = fs.readFileSync("vitrine-publica/air-fryer.html", "utf8");
++assert.ok(!/frango-com-batatas|og:image|<figure>/i.test(guia));
++assert.ok(!fs.readFileSync("vitrine-publica/ofertas.css", "utf8").includes("ilustracoes.webp"));
++console.log("Produtos sem foto ficam sem imagem; uploads válidos aparecem e links ficam intactos.");
 diff --git a/scripts/testar-vitrine-origens.cjs b/scripts/testar-vitrine-origens.cjs
 new file mode 100644
-index 0000000..6471264
+index 0000000..026a42b
 --- /dev/null
 +++ b/scripts/testar-vitrine-origens.cjs
-@@ -0,0 +1,67 @@
+@@ -0,0 +1,75 @@
 +/* Verifica contratos do JS da loja original e do painel, sem navegador e sem rede. */
 +const assert = require("node:assert/strict");
 +const fs = require("node:fs");
@@ -3645,16 +3699,20 @@ index 0000000..6471264
 +const loja = "https://nexastore-loja.onrender.com";
 +const painel = "https://nexastore-painel-smoke.onrender.com";
 +const media = "/media/nexastore-afiliados/a9f868560cff4030bd7804d244f5ffed.webp";
-+const produto = {titulo:"Teste", canal:"Shopee", url:"https://s.shopee.com.br/local", imagem:painel + media};
++const produto = {id:1, titulo:"Teste", canal:"Shopee", url:"https://s.shopee.com.br/local", imagem:painel + media};
 +const local = {window:{}};
 +vm.runInNewContext(js("catalogo-aprovado.js"), local);
 +assert.equal(local.window.NEXA_OFERTAS_APROVADAS.length, 112);
 +
 +class Elemento {
-+  constructor(tag) { this.tag = tag; this.children = []; this.hidden = false; }
++  constructor(tag) { this.tag = tag; this.children = []; this.hidden = false; this.dataset = {}; }
 +  get childElementCount() { return this.children.length; }
 +  append(...values) { this.children.push(...values); }
 +  setAttribute(k, v) { this[k] = v; }
++  before() {}
++  after() {}
++  addEventListener() {}
++  replaceChildren(...values) { this.children = values; }
 +}
 +
 +async function casos({cfg="", lista=[], erro=false}={}) {
@@ -3675,7 +3733,7 @@ index 0000000..6471264
 +    if (erro) throw Error("indisponível");
 +    return {ok:true, headers:new Headers({"Content-Type":"application/json"}), json:async () => ({ofertas:lista})};
 +  };
-+  const ctx = {URL, location:{origin:loja}, window:{NEXA_PAINEL_PUBLIC_ORIGIN:cfg}, fetch, document};
++  const ctx = {URL, URLSearchParams, location:{origin:loja}, window:{NEXA_PAINEL_PUBLIC_ORIGIN:cfg}, fetch, document};
 +  vm.runInNewContext(js("ofertas-painel.js"), ctx);
 +  vm.runInNewContext(js("gestao.js"), ctx);
 +  await new Promise(setImmediate);
@@ -3687,8 +3745,12 @@ index 0000000..6471264
 +  assert.equal(t.chamadas[0].options.credentials,"omit");
 +  assert.equal(t.chamadas[0].options.redirect,"error");
 +  assert.equal(t.area.childElementCount,3);
-+  assert.equal(t.area.children[0].children[0].src,painel+media);
-+  for (const i of [1,2]) assert.equal(t.area.children[i].children[0].tag,"div");
++  assert.equal(t.area.children[0].children[0].children[0].src,painel+media);
++  assert.equal(t.area.children[0].children[0].children[0].alt,"Teste");
++  for (const i of [1,2]) {
++    assert.equal(t.area.children[i].childElementCount,1);
++    assert.equal(t.area.children[i].children[0].className,"card-info");
++  }
 +  assert.equal(t.menu.href,painel+"/admin/");
 +  assert.equal(t.menu.hidden,false);
 +  t = await casos({cfg:painel, erro:true});
@@ -3701,11 +3763,64 @@ index 0000000..6471264
 +  assert(t.secao.hidden && t.menu.hidden);
 +  console.log("JS aprovado: origem exata, sem credenciais, mídia restrita, gestão opt-in, 112 itens preservados.");
 +})().catch(e=>{ console.error(e); process.exitCode=1; });
+diff --git a/vitrine-publica/air-fryer.css b/vitrine-publica/air-fryer.css
+index 3c42fea..e8dd4a6 100644
+--- a/vitrine-publica/air-fryer.css
++++ b/vitrine-publica/air-fryer.css
+@@ -11,7 +11,7 @@
+ .faixa-guia a:hover, .bancada a:hover { text-decoration: underline; text-underline-offset: 4px; }
+ .capa {
+   display: grid;
+-  grid-template-columns: 53fr 47fr;
++  grid-template-columns: minmax(0, 1fr);
+   background: #0f4034;
+   color: #fffdf6;
+   border-radius: 18px;
+@@ -21,13 +21,10 @@
+ .capa > div { padding: clamp(22px, 3.3vw, 40px); }
+ .origem { font-size: .76rem; font-weight: 730; text-transform: uppercase; letter-spacing: .14em; color: #ffda94; text-underline-offset: .28em; }
+ .capa h1 { margin: 12px 0; font-size: clamp(2.1rem, 4vw, 3.2rem); line-height: 1.04; text-wrap: balance; }
+-.capa p { font-size: 1rem; line-height: 1.43; color: #f0f6ed; }
++.capa p { max-width: 63ch; font-size: 1rem; line-height: 1.43; color: #f0f6ed; }
+ .capa .botao { margin-top: 20px; border-radius: 32px; background: #ffda94; color: #113f33; padding-inline: 20px; }
+ .capa .botao:hover { background: #ffe9c2; }
+ .capa a:focus-visible { outline-color: #fff; }
+-.capa figure { position: relative; margin: 0; }
+-.capa img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 47%; }
+-.capa figcaption { position: absolute; right: 12px; bottom: 10px; font-size: .72rem; padding: 2px 7px; border-radius: 4px; background: #0d1f19c9; color: #fff; }
+ #comparar { padding: 30px 0 0; scroll-margin-top: -10px; }
+ .filtro, .litros { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+ h2 { color: #163f32; font-size: clamp(1.35rem, 2.65vw, 1.84rem); }
+@@ -60,12 +57,10 @@ footer { border-top: 1px solid var(--borda); }
+   .faixa-guia nav { gap: 14px; }
+   .faixa-guia a:not(.logo) { font-size: .82rem; }
+   .capa { grid-template-columns: 1fr; margin-top: 12px; border-radius: 14px; }
+-  .capa figure { grid-row: 1; height: clamp(105px, 30vw, 168px); }
+   .capa > div { padding: 14px 18px 17px; }
+-  .capa figcaption { font-size: .64rem; bottom: 7px; right: 7px; }
+   .origem { font-size: .68rem; }
+   .capa h1 { font-size: clamp(1.7rem, 7.6vw, 2rem); margin: 5px 0 8px; }
+-  .capa p { font-size: .88rem; line-height: 1.35; }
++  .capa p { max-width: 63ch; font-size: .88rem; line-height: 1.35; }
+   .capa .botao { font-size: .85rem; margin-top: 12px; min-height: 42px; padding-block: 6px; }
+   #comparar { padding-top: 20px; }
+   .filtro { gap: 10px; }
 diff --git a/vitrine-publica/air-fryer.html b/vitrine-publica/air-fryer.html
-index 9afeae8..7980e2d 100644
+index 9afeae8..b6611c1 100644
 --- a/vitrine-publica/air-fryer.html
 +++ b/vitrine-publica/air-fryer.html
-@@ -24,6 +24,7 @@
+@@ -13,10 +13,6 @@
+   <meta property="og:url" content="https://nexastore-loja.onrender.com/air-fryer.html">
+   <meta property="og:title" content="Air fryer com divisória ou visor?">
+   <meta property="og:description" content="Frango de um lado, batata do outro. Descubra quando vale dividir o cesto e compare quatro modelos.">
+-  <meta property="og:image" content="https://nexastore-loja.onrender.com/frango-com-batatas.jpg">
+-  <meta property="og:image:width" content="1536">
+-  <meta property="og:image:height" content="1024">
+-  <meta property="og:image:alt" content="Imagem ilustrativa de frango e batatas em lados separados de uma air fryer">
+   <link rel="icon" href="img/nexa.svg" type="image/svg+xml">
+   <link rel="stylesheet" href="mercado.css">
+   <link rel="stylesheet" href="vitrine-2026.css">
+@@ -24,6 +20,7 @@
    <link rel="stylesheet" href="air-fryer.css">
    <script defer src="catalogo-aprovado.js"></script>
    <script defer src="air-fryer.js"></script>
@@ -3713,8 +3828,19 @@ index 9afeae8..7980e2d 100644
  </head>
  <body>
    <a class="pular" href="#comparar">Pular para os modelos</a>
+@@ -41,10 +38,6 @@
+         <p>7,1 ou 7,2 L? Só 100 ml separam as duas. E você, prefere dividir o cesto ou ver o ponto sem abrir a gaveta?</p>
+         <a class="botao" href="#comparar">Comparar modelos <span aria-hidden="true">↓</span></a>
+       </div>
+-      <figure>
+-        <img src="frango-com-batatas.jpg" width="1536" height="1024" fetchpriority="high" alt="Frango assado de um lado do cesto e batatas douradas do outro.">
+-        <figcaption>Imagem ilustrativa</figcaption>
+-      </figure>
+     </div>
+     <section id="comparar" aria-labelledby="titulo-modelos">
+       <div class="filtro">
 diff --git a/vitrine-publica/air-fryer.js b/vitrine-publica/air-fryer.js
-index 21c7913..75b161d 100644
+index 21c7913..aae8da5 100644
 --- a/vitrine-publica/air-fryer.js
 +++ b/vitrine-publica/air-fryer.js
 @@ -21,6 +21,7 @@
@@ -3725,8 +3851,28 @@ index 21c7913..75b161d 100644
      link.target = "_blank";
      link.rel = "sponsored noopener";
      link.referrerPolicy = "strict-origin";
+@@ -30,6 +31,19 @@
+     const aviso = document.createElement("small");
+     aviso.className = "aviso-afiliado";
+     aviso.textContent = "Publicidade · Link de afiliado";
++    if (typeof oferta.imagem_ajustada === "string" &&
++        /^\/media\/nexastore-afiliados\/[a-f0-9]{32}\.webp$/.test(oferta.imagem_ajustada)) {
++      const foto = document.createElement("img");
++      foto.src = oferta.imagem_ajustada;
++      foto.alt = oferta.nome;
++      foto.loading = "lazy";
++      foto.referrerPolicy = "no-referrer";
++      foto.className = "foto-produto";
++      const moldura = document.createElement("div");
++      moldura.className = "arte-card";
++      moldura.append(foto);
++      cartao.querySelector(".dados").before(moldura);
++    }
+     cartao.append(link, aviso);
+     return true;
+   });
 diff --git a/vitrine-publica/catalogo.html b/vitrine-publica/catalogo.html
-index b6a6660..c69ca4f 100644
+index b6a6660..9e0f1a3 100644
 --- a/vitrine-publica/catalogo.html
 +++ b/vitrine-publica/catalogo.html
 @@ -12,6 +12,8 @@
@@ -3738,6 +3884,15 @@ index b6a6660..c69ca4f 100644
    <script defer src="ofertas-painel.js"></script>
  </head>
  <body data-page="catalogo">
+@@ -55,7 +57,7 @@
+ <div class="barra-resultados" id="barra-resultados" hidden><p id="resultado-contagem" role="status"></p><button class="link-botao" type="button" id="limpar-filtros">Limpar filtros</button></div>
+ <div class="grade" id="resultado-produtos"></div>
+ <button class="botao detalhes-link" id="mostrar-mais" type="button" hidden>Ver mais produtos</button>
+-<p class="nota">As ilustrações representam categorias. Confira fotos do modelo, preço, disponibilidade e frete na loja indicada.</p></main>
++<p class="nota">Confira as fotos do modelo, o preço, a disponibilidade e o frete na loja indicada.</p></main>
+ <noscript><p class="miolo nota">Ative o JavaScript para consultar os produtos e salvar seus favoritos.</p></noscript>
+ <footer class="rodape"><div class="miolo rodape-interno"><a class="logo" href="./" aria-label="NexaStore, início">nexa<span>store</span><i>.</i></a><div><a href="catalogo.html">Catálogo</a><a href="marcas.html">Marcas</a><a href="entrega.html">Entrega</a><a href="privacidade.html">Privacidade e LGPD</a></div></div></footer>
+ </body>
 diff --git a/vitrine-publica/cliques-vitrine.js b/vitrine-publica/cliques-vitrine.js
 new file mode 100644
 index 0000000..ca2b876
@@ -3855,7 +4010,7 @@ index 5159c7c..779da9e 100644
  <body data-page="guias">
  <a class="pular" href="#conteudo">Pular para o conteúdo</a>
 diff --git a/vitrine-publica/index.html b/vitrine-publica/index.html
-index 04a9f9d..0bcf6c1 100644
+index 04a9f9d..bff7927 100644
 --- a/vitrine-publica/index.html
 +++ b/vitrine-publica/index.html
 @@ -12,6 +12,8 @@
@@ -3867,6 +4022,23 @@ index 04a9f9d..0bcf6c1 100644
    <script defer src="ofertas-painel.js"></script>
  </head>
  <body data-page="home">
+@@ -44,7 +46,6 @@
+     <p>Compare os produtos na NexaStore e finalize a compra na loja indicada.</p>
+     <a class="botao" href="catalogo.html"><span id="contagem-catalogo">Ver catálogo</span> <span aria-hidden="true">→</span></a>
+   </div>
+-  <img src="img/multi-hero-mobile.webp" width="900" height="600" alt="" fetchpriority="high">
+ </section>
+ <nav class="atalhos" id="categorias-home" aria-label="Categorias em destaque"></nav>
+ <p class="transparencia">Como participante do Programa de Associados da Amazon, sou remunerado pelas compras qualificadas efetuadas. <a href="entrega.html">Como funciona</a></p>
+@@ -61,7 +62,7 @@
+ <section class="seccao produtos-home" aria-labelledby="destaques">
+   <div class="sec-top"><h2 id="destaques">Destaques</h2><a class="texto-link" href="catalogo.html">Ver todos <span aria-hidden="true">→</span></a></div>
+   <div class="grade" id="produtos-home"></div>
+-  <p class="nota">As ilustrações representam categorias. Confira fotos do modelo, preço, disponibilidade e frete na loja indicada.</p>
++  <p class="nota">Confira as fotos do modelo, o preço, a disponibilidade e o frete na loja indicada.</p>
+ </section>
+ <section class="guias-home" aria-labelledby="selecao-guias">
+   <div class="sec-top"><h2 id="selecao-guias">Guias de compra</h2><a class="texto-link" href="guias.html">Todos os guias →</a></div>
 diff --git a/vitrine-publica/loja.html b/vitrine-publica/loja.html
 index d2aa8c4..b66ef75 100644
 --- a/vitrine-publica/loja.html
@@ -3904,20 +4076,45 @@ index ad56b33..87eca47 100644
  <body data-page="marcas">
  <a class="pular" href="#conteudo">Pular para o conteúdo</a>
 diff --git a/vitrine-publica/mercado.js b/vitrine-publica/mercado.js
-index aa95ac6..177fbc1 100644
+index aa95ac6..5f6cf1c 100644
 --- a/vitrine-publica/mercado.js
 +++ b/vitrine-publica/mercado.js
-@@ -45,6 +45,9 @@
-   const colunasArte = [7, 215, 423, 624, 829, 1041, 1254];
-   const linhasArte = [15, 226, 454, 676, 893, 1078, 1254];
-   function ilustracao(produto) {
-+    if (/^\/media\/nexastore-afiliados\/[a-f0-9]{32}\.webp$/.test(produto.imagem_ajustada || "")) {
-+      return `<img class="ilustracao" src="${html(produto.imagem_ajustada)}" alt="" loading="lazy" style="object-fit:contain;aspect-ratio:1">`;
-+    }
-     const posicao = figuras.indexOf(produto.ilustracao);
-     if (posicao === -1) return "";
-     const coluna = posicao % 6;
-@@ -89,6 +92,7 @@
+@@ -33,29 +33,11 @@
+   const lista = (categoria) => "catalogo.html?categoria=" + encodeURIComponent(categoria);
+   const linkMarca = (marca) => "catalogo.html?marca=" + encodeURIComponent(marca);
+ 
+-  // Cada linha da arte original tem margens próprias. Os recortes são em pixels da matriz de 1254 px.
+-  const figuras = [
+-    "mouse", "teclado", "monitor", "notebook", "hub", "ssd",
+-    "fones", "headphone", "caixa", "celular", "tablet", "relogio",
+-    "cafeteira", "graos", "fritadeira", "liquidificador", "panela", "tigelas",
+-    "robo", "ventilador", "cadeira", "cama", "limpeza", "furadeira",
+-    "livros", "leitor", "controle", "blocos", "mochila", "tenis",
+-    "garrafa", "shampoo", "creme", "escova", "pet", "bola",
+-  ];
+-  const colunasArte = [7, 215, 423, 624, 829, 1041, 1254];
+-  const linhasArte = [15, 226, 454, 676, 893, 1078, 1254];
+-  function ilustracao(produto) {
+-    const posicao = figuras.indexOf(produto.ilustracao);
+-    if (posicao === -1) return "";
+-    const coluna = posicao % 6;
+-    const linha = Math.floor(posicao / 6);
+-    const x = colunasArte[coluna];
+-    const y = linhasArte[linha];
+-    const largura = colunasArte[coluna + 1] - x;
+-    const altura = linhasArte[linha + 1] - y;
+-    return `<span class="ilustracao" aria-hidden="true" style="aspect-ratio:${largura}/${altura};
+-      background-size:${125400 / largura}% auto;
+-      background-position:${100 * x / (1254 - largura)}% ${100 * y / (1254 - altura)}%"></span>`;
++  // Só exibe a foto que foi enviada para esta oferta no painel.
++  function fotoProduto(produto) {
++    if (typeof produto.imagem_ajustada !== "string" ||
++        !/^\/media\/nexastore-afiliados\/[a-f0-9]{32}\.webp$/.test(produto.imagem_ajustada)) return "";
++    return `<img class="foto-produto" src="${html(produto.imagem_ajustada)}" alt="${html(produto.nome)}" loading="lazy" referrerpolicy="no-referrer">`;
+   }
+ 
+   function recuperarSalvos() {
+@@ -89,18 +71,19 @@
      const destino = produto.loja === "Amazon" ? "na Amazon" : "em " + html(produto.loja);
      return `<a class="botao oferta-link" href="${html(produto.link_afiliado)}"
        rel="sponsored noopener" referrerpolicy="strict-origin" target="_blank"
@@ -3925,8 +4122,39 @@ index aa95ac6..177fbc1 100644
        aria-label="Ver preço de ${html(produto.nome)} ${destino}">Ver preço ${destino}
        <span aria-hidden="true" class="icone-externo"></span></a>
        <small class="aviso-afiliado">Publicidade · Link de afiliado</small>`;
+   }
+ 
+   function card(produto) {
+-    const figura = ilustracao(produto);
++    const foto = fotoProduto(produto);
+     return `<article class="card">
+       <button type="button" class="coracao" data-favorito="${html(produto.id)}" aria-pressed="false">
+         <span data-coracao aria-hidden="true">♡</span>
+       </button>
+-      ${figura ? `<a class="arte-card" aria-hidden="true" tabindex="-1" href="${detalhe(produto.id)}">${figura}</a>` : ""}
++      ${foto ? `<div class="arte-card">${foto}</div>` : ""}
+       <div class="card-info">
+         <a class="vendedor" href="${linkMarca(produto.marca)}">${html(produto.marca)}</a>
+         <h3><a href="${detalhe(produto.id)}">${html(produto.nome)}</a></h3>
+@@ -234,13 +217,13 @@
+       return;
+     }
+     const categoria = porId(categorias, produto.categoria);
+-    const figura = ilustracao(produto);
++    const foto = fotoProduto(produto);
+     document.title = produto.nome + " | NexaStore";
+     area.innerHTML = `<nav class="caminho" aria-label="Localização">
+       <a href="./">Início</a> <span aria-hidden="true">/</span> <a href="${lista(categoria.id)}">${html(categoria.nome)}</a>
+     </nav>
+-    <div class="${figura ? "produto-layout" : ""}">
+-    ${figura ? `<figure class="arte-detalhe">${figura}<figcaption>Ilustração da categoria</figcaption></figure>` : ""}
++    <div class="${foto ? "produto-layout" : ""}">
++    ${foto ? `<figure class="arte-detalhe">${foto}</figure>` : ""}
+     <div class="produto-copy">
+       <a class="vendedor" href="${linkMarca(produto.marca)}">${html(produto.marca)}</a>
+       <h1>${html(produto.nome)}</h1>
 diff --git a/vitrine-publica/ofertas-painel.js b/vitrine-publica/ofertas-painel.js
-index 4d509fd..5ee8fc0 100644
+index 4d509fd..3391673 100644
 --- a/vitrine-publica/ofertas-painel.js
 +++ b/vitrine-publica/ofertas-painel.js
 @@ -4,6 +4,10 @@
@@ -3940,7 +4168,7 @@ index 4d509fd..5ee8fc0 100644
    const dominios = {
      Amazon: ["amazon.com.br", "www.amazon.com.br", "amzn.to"],
      Shopee: ["shopee.com.br", "www.shopee.com.br", "s.shopee.com.br"],
-@@ -31,12 +35,10 @@
+@@ -31,24 +35,25 @@
      const artigo = criar("article", "card");
      if (typeof oferta.imagem === "string") {
        try {
@@ -3950,14 +4178,24 @@ index 4d509fd..5ee8fc0 100644
 -        const imagemCloud = imagemUrl.origin === "https://res.cloudinary.com" &&
 -          /^\/[a-z0-9_-]+\/image\/upload\/(?:v\d+\/)?nexastore-afiliados\/[a-f0-9-]{32,36}\.webp$/i.test(imagemUrl.pathname);
 -        if (!imagemUrl.username && !imagemUrl.password && (imagemLocal || imagemCloud)) {
+-          const img = criar("img", "arte-card");
 +        const imagemUrl = new URL(oferta.imagem, origemFeed);
 +        const imagemValida = imagemUrl.origin === origemFeed &&
 +          /^\/media\/nexastore-afiliados\/[a-f0-9]{32}\.webp$/.test(imagemUrl.pathname);
 +        if (imagemValida && !imagemUrl.username && !imagemUrl.password && !imagemUrl.search && !imagemUrl.hash) {
-           const img = criar("img", "arte-card");
++          const img = criar("img", "foto-produto");
            img.src = imagemUrl.href;
-           img.alt = "";
-@@ -49,6 +51,7 @@
+-          img.alt = "";
++          img.alt = oferta.titulo;
+           img.loading = "lazy";
+           img.referrerPolicy = "no-referrer";
+-          artigo.append(img);
++          const moldura = criar("div", "arte-card");
++          moldura.append(img);
++          artigo.append(moldura);
+         }
+       } catch { /* A oferta ainda é válida sem imagem. */ }
+     }
      const info = criar("div", "card-info");
      const link = criar("a", "botao oferta-link", "Ver preço na loja");
      link.href = destino.href;
@@ -3965,7 +4203,7 @@ index 4d509fd..5ee8fc0 100644
      link.target = "_blank";
      link.rel = "sponsored noopener";
      link.referrerPolicy = "strict-origin";
-@@ -60,18 +63,56 @@
+@@ -60,18 +65,56 @@
      return artigo;
    }
  
@@ -4027,6 +4265,81 @@ index 4d509fd..5ee8fc0 100644
      })
      .catch(() => { /* Sem painel publicado, o catálogo original permanece. */ });
  })();
+diff --git a/vitrine-publica/ofertas.css b/vitrine-publica/ofertas.css
+index 1b6bbc7..83bf573 100644
+--- a/vitrine-publica/ofertas.css
++++ b/vitrine-publica/ofertas.css
+@@ -29,7 +29,7 @@ h1, h2, h3 { font-weight: 730; letter-spacing: -.037em; }
+ 
+ .abertura {
+   display: grid;
+-  grid-template-columns: 1fr 43%;
++  grid-template-columns: minmax(0, 1fr);
+   position: relative;
+   overflow: hidden;
+   background: #113f33;
+@@ -37,7 +37,6 @@ h1, h2, h3 { font-weight: 730; letter-spacing: -.037em; }
+   border-radius: 16px;
+ }
+ .abertura > div { padding: clamp(20px, 2.5vw, 34px); }
+-.abertura img { position: absolute; inset: 0 0 0 auto; width: 43%; height: 100%; object-fit: cover; object-position: 50% 58%; }
+ .abertura h1 { font-size: clamp(1.55rem, 3.25vw, 2.65rem); line-height: 1.08; }
+ .abertura p { margin-top: 8px; color: #e1f1e8; font-size: .95rem; max-width: 44ch; }
+ .abertura .botao { background: #ffda94; color: #18342a; margin-top: 17px; border-radius: 22px; min-height: 40px; padding: 8px 18px; }
+@@ -70,22 +69,8 @@ h1, h2, h3 { font-weight: 730; letter-spacing: -.037em; }
+   background: #fff;
+   padding: 19px 0 4px;
+ }
+-.ilustracao {
+-  display: block;
+-  width: clamp(98px, 9.1vw, 124px);
+-  background: url("ilustracoes.webp") no-repeat;
+-  mix-blend-mode: multiply;
+-}
+-.arte-card { height: clamp(145px, 12vw, 165px); position: relative; }
+-.arte-card::after {
+-  content: "Imagem ilustrativa";
+-  position: absolute;
+-  bottom: -5px;
+-  font-size: .67rem;
+-  color: var(--cinza);
+-  line-height: 1.1;
+-  background: #fff;
+-}
++.foto-produto { width: 100%; height: 100%; object-fit: contain; }
++.arte-card { height: clamp(145px, 12vw, 165px); position: relative; padding: 10px; border-bottom: 1px solid var(--borda); }
+ .card-info { display: flex; flex: 1; flex-direction: column; padding: 14px 16px; }
+ .vendedor { font-size: .76rem; color: var(--verde); font-weight: 700; overflow-wrap: anywhere; }
+ .card:has(.arte-card) .vendedor { padding-right: 0; }
+@@ -125,8 +110,7 @@ h1, h2, h3 { font-weight: 730; letter-spacing: -.037em; }
+ .link-botao:hover { background: #e5efe7; }
+ .produto-layout { grid-template-columns: minmax(0, 360px) minmax(0, 1fr); gap: 30px; }
+ .arte-detalhe { padding: 28px 0 15px; border-radius: 16px; border: 1px solid var(--borda); }
+-.arte-detalhe .ilustracao { width: min(62%, 190px); }
+-.arte-detalhe figcaption { color: var(--cinza); font-size: .76rem; margin-top: 18px; }
++.arte-detalhe .foto-produto { max-height: 370px; padding: 0 16px; }
+ .produto-copy { padding-top: 0; max-width: 650px; }
+ .produto-copy h1 { margin-top: 6px; }
+ .produto-copy .aviso-afiliado { text-align: left; }
+@@ -164,18 +148,14 @@ h1, h2, h3 { font-weight: 730; letter-spacing: -.037em; }
+   .grade { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+   .card-info { padding: 9px; }
+   .arte-card { height: clamp(105px, 30vw, 139px); padding-top: 12px; }
+-  .arte-card .ilustracao { width: min(55%, 108px); }
+   .coracao { width: 34px; height: 34px; top: 6px; right: 6px; }
+   .produto-layout { grid-template-columns: 1fr; gap: 17px; }
+   .guias-grade, .lista-guias { grid-template-columns: minmax(0, 1fr); }
+   .sec-top { flex-direction: row; align-items: center; }
+-  .abertura { grid-template-columns: 60% 40%; }
+-  .abertura img { width: 40%; }
+   .abertura p { font-size: .85rem; }
+   .abertura .botao { padding: 7px 13px; font-size: .8rem; margin-top: 11px; }
+   .produto-copy .oferta-link { width: 100%; }
+   .produto-copy .aviso-afiliado { text-align: center; }
+-  .arte-detalhe .ilustracao { width: 116px; }
+ }
+ @media (max-width: 440px) {
+   .abertura > div { padding: 16px 12px; }
 diff --git a/vitrine-publica/painel-config.js b/vitrine-publica/painel-config.js
 new file mode 100644
 index 0000000..092e53e
