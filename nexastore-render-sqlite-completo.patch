@@ -339,10 +339,10 @@ new file mode 100644
 index 0000000..e69de29
 diff --git a/afiliados/admin.py b/afiliados/admin.py
 new file mode 100644
-index 0000000..77682a1
+index 0000000..6667f6d
 --- /dev/null
 +++ b/afiliados/admin.py
-@@ -0,0 +1,113 @@
+@@ -0,0 +1,114 @@
 +from io import BytesIO
 +from uuid import uuid4
 +
@@ -368,6 +368,7 @@ index 0000000..77682a1
 +        labels = {"canal": "Onde o cliente compra?", "url": "Seu link de afiliado",
 +                  "status": "Publicação", "destaque": "Mostrar primeiro na vitrine"}
 +        help_texts = {
++            "referencia_catalogo": "Opcional: ID único da loja e do produto Shopee, ou ASIN da variante Amazon. Não é o link de afiliado.",
 +            "titulo": "Digite o nome que o cliente verá na vitrine.",
 +            "canal": "Escolha a mesma loja em que você gerou o link.",
 +            "url": "Cole o link gerado na sua conta de afiliado. Um link comum não registra comissão.",
@@ -403,7 +404,7 @@ index 0000000..77682a1
 +class OfertaAfiliadaAdmin(admin.ModelAdmin):
 +    form = OfertaAfiliadaForm
 +    list_display = ("titulo", "canal", "status", "destaque", "atualizado_em")
-+    list_filter = ("canal", "status", "destaque")
++    list_filter = ("canal", "categoria", "status", "destaque")
 +    search_fields = ("titulo",)
 +    actions = None
 +
@@ -588,6 +589,148 @@ index 0000000..f4b90c2
 +        return redirect("painel_afiliados:editar_catalogo_legado", item_id=item_id)
 +    return render(request, "gestor/catalogo_legado.html",
 +                  {**site.each_context(request), "form": form, "original": original, "ja_ajustada": ja_ajustada})
+diff --git a/afiliados/cliques.py b/afiliados/cliques.py
+new file mode 100644
+index 0000000..0804b41
+--- /dev/null
++++ b/afiliados/cliques.py
+@@ -0,0 +1,136 @@
++"""Métrica própria e agregada de acionamentos dos links de saída da vitrine."""
++import calendar
++import json
++import re
++from collections import defaultdict
++from datetime import date, timedelta
++
++from django.conf import settings
++from django.core.paginator import Paginator
++from django.db.models import F, Sum
++from django.http import Http404, HttpResponse, HttpResponseBadRequest
++from django.shortcuts import render
++from django.utils import timezone
++from django.views.decorators.csrf import csrf_exempt
++from django.views.decorators.http import require_POST, require_safe
++
++from lojas.models import Loja
++
++from .catalogo_legado import itens_catalogo_legado
++from .models import CliqueAfiliadoDiario, OfertaAfiliada
++
++ORIGENS_OFICIAIS = frozenset({"https://nexastoreofficial.com.br", "https://www.nexastoreofficial.com.br"})
++CHAVE = re.compile(r"(?:legado:[a-z0-9_-]{1,75}|oferta:[1-9][0-9]{0,14})\Z", re.ASCII)
++CANAIS = dict(OfertaAfiliada.Canal.choices)
++CANAL_POR_NOME = {nome: chave for chave, nome in CANAIS.items()}
++
++
++def _canal_ativo(loja, origem, id_oferta):
++    ofertas = OfertaAfiliada.objects.filter(loja=loja)
++    if origem == "oferta":
++        return ofertas.filter(pk=int(id_oferta), legado_id="", status=OfertaAfiliada.Status.ATIVA).values_list("canal", flat=True).first()
++
++    original = next((item for item in itens_catalogo_legado() if item["id"] == id_oferta), None)
++    if original is None:
++        return None
++    ajuste = ofertas.filter(legado_id=id_oferta).values_list("canal", "status").first()
++    if ajuste is None:
++        return CANAL_POR_NOME.get(original.get("loja"))
++    canal, status = ajuste
++    return canal if status == OfertaAfiliada.Status.ATIVA else None
++
++
++# Rota anônima, sem sessão/CSRF cookie. A escrita é só de uma unidade em um
++# agregado público conhecido, protegida por origem exata e cabeçalho não simples.
++# Não se usa token de visitante, identificador de dispositivo ou deduplicação pessoal.
++@csrf_exempt
++@require_POST
++def registrar_clique(request):
++    origem = request.headers.get("Origin")
++    if (origem not in ORIGENS_OFICIAIS or not request.is_secure()
++            or origem != f"https://{request.get_host()}"
++            or request.headers.get("X-Nexa-Clique") != "1"
++            or request.headers.get("Sec-Fetch-Site") not in (None, "same-origin")
++            or getattr(settings, "NEXA_PANEL_SMOKE", False)):
++        return HttpResponse(status=403, headers={"Cache-Control": "no-store"})
++    if request.content_type != "application/json":
++        return HttpResponse(status=415, headers={"Cache-Control": "no-store"})
++    bruto = request.read(129)
++    if len(bruto) >= 129:
++        return HttpResponse(status=413, headers={"Cache-Control": "no-store"})
++    try:
++        dados = json.loads(bruto)
++        chave = dados.get("oferta") if isinstance(dados, dict) and dados.keys() == {"oferta"} else None
++    except (ValueError, RecursionError):
++        chave = None
++    if not isinstance(chave, str) or not CHAVE.fullmatch(chave):
++        return HttpResponseBadRequest(headers={"Cache-Control": "no-store"})
++    loja = Loja.objects.filter(slug=settings.NEXA_AFFILIATE_STORE_SLUG, ativa=True).only("id").first()
++    if loja is None:
++        raise Http404
++    tipo, id_oferta = chave.split(":", maxsplit=1)
++    canal = _canal_ativo(loja, tipo, id_oferta)
++    if canal not in CANAIS:
++        return HttpResponse(status=404, headers={"Cache-Control": "no-store"})
++    contador, criado = CliqueAfiliadoDiario.objects.get_or_create(
++        loja=loja, oferta_chave=chave, canal=canal, dia=timezone.localdate(), defaults={"total": 1},
++    )
++    if not criado:
++        CliqueAfiliadoDiario.objects.filter(pk=contador.pk).update(total=F("total") + 1)
++    return HttpResponse(status=204, headers={"Cache-Control": "no-store"})
++
++
++def _periodo(request, hoje):
++    modo = request.GET.get("periodo", "mes")
++    if modo == "mes":
++        competencia = request.GET.get("mes", hoje.strftime("%Y-%m"))
++        if not re.fullmatch(r"[0-9]{4}-[0-9]{2}", competencia):
++            raise Http404
++        try:
++            inicio = date.fromisoformat(competencia + "-01")
++        except ValueError:
++            raise Http404 from None
++        if inicio > hoje or inicio.year < 2000:
++            raise Http404
++        fim = min(hoje, inicio.replace(day=calendar.monthrange(inicio.year, inicio.month)[1]))
++    elif modo in ("7", "30"):
++        inicio = hoje - timedelta(days=int(modo) - 1)
++        fim, competencia = hoje, hoje.strftime("%Y-%m")
++    else:
++        raise Http404
++    return modo, competencia, inicio, fim
++
++
++@require_safe
++def painel_cliques(request, site):
++    hoje = timezone.localdate()
++    modo, competencia, inicio, fim = _periodo(request, hoje)
++    base = CliqueAfiliadoDiario.objects.filter(loja__slug=settings.NEXA_AFFILIATE_STORE_SLUG, loja__ativa=True)
++    selecionado = base.filter(dia__range=(inicio, fim))
++    por_oferta = list(selecionado.values("oferta_chave", "canal").annotate(cliques=Sum("total"))
++                      .order_by("-cliques", "oferta_chave", "canal"))
++    nomes = {f"legado:{item['id']}": item["nome"] for item in itens_catalogo_legado()} if por_oferta else {}
++    linhas_legado = OfertaAfiliada.objects.filter(loja__slug=settings.NEXA_AFFILIATE_STORE_SLUG, loja__ativa=True)
++    ids_ofertas = [int(item["oferta_chave"].removeprefix("oferta:")) for item in por_oferta
++                  if item["oferta_chave"].startswith("oferta:")]
++    ids_legados = [item["oferta_chave"].removeprefix("legado:") for item in por_oferta
++                   if item["oferta_chave"].startswith("legado:")]
++    nomes.update({f"oferta:{pk}": titulo for pk, titulo in linhas_legado.filter(
++        pk__in=ids_ofertas, legado_id="").values_list("pk", "titulo")})
++    nomes.update({f"legado:{id_oferta}": titulo for id_oferta, titulo in linhas_legado.filter(
++        legado_id__in=ids_legados).values_list("legado_id", "titulo")})
++    canais = defaultdict(int)
++    for item in por_oferta:
++        canais[item["canal"]] += item["cliques"]
++        item["nome"] = nomes.get(item["oferta_chave"], "Oferta não disponível")
++        item["plataforma"] = CANAIS.get(item["canal"], "Outra plataforma")
++
++    dias_ativo = dict(selecionado.values("dia").annotate(cliques=Sum("total")).values_list("dia", "cliques"))
++    dias = [{"dia": dia, "cliques": dias_ativo[dia]} for dia in sorted(dias_ativo, reverse=True)]
++    return render(request, "gestor/cliques.html", {
++        **site.each_context(request),
++        "inicio": inicio, "fim": fim, "periodo": modo, "mes": competencia, "mes_maximo": hoje.strftime("%Y-%m"),
++        "total": sum(canais.values()), "por_plataforma": sorted(
++            [(CANAIS.get(chave, chave), total) for chave, total in canais.items()], key=lambda item: (-item[1], item[0]),
++        ), "por_oferta": Paginator(por_oferta, 20).get_page(request.GET.get("page")), "por_dia": dias,
++    })
 diff --git a/afiliados/db/__init__.py b/afiliados/db/__init__.py
 new file mode 100644
 index 0000000..e69de29
@@ -862,22 +1005,23 @@ index 0000000..7514ec1
 +]
 diff --git a/afiliados/gestor.py b/afiliados/gestor.py
 new file mode 100644
-index 0000000..c42f26b
+index 0000000..ed9dde3
 --- /dev/null
 +++ b/afiliados/gestor.py
-@@ -0,0 +1,65 @@
+@@ -0,0 +1,77 @@
 +"""Consultas privadas para a página inicial do gestor."""
 +from django.conf import settings
 +from django.contrib.admin.models import ADDITION, CHANGE, LogEntry
 +from django.contrib.contenttypes.models import ContentType
 +from django.urls import reverse
 +from django.core.paginator import Paginator
-+from django.db.models import CharField, Count, Q
++from django.db.models import CharField, Count, Q, Sum
 +from django.db.models.functions import Cast
++from django.utils import timezone
 +
 +from lojas.models import Loja
 +
-+from .models import OfertaAfiliada
++from .models import CliqueAfiliadoDiario, OfertaAfiliada
 +from .catalogo_legado import buscar_catalogo, itens_catalogo_legado
 +
 +
@@ -893,6 +1037,9 @@ index 0000000..c42f26b
 +    canal = request.GET.get("canal", "")
 +    if canal not in OfertaAfiliada.Canal.values:
 +        canal = ""
++    categoria = request.GET.get("categoria", "")
++    if categoria not in OfertaAfiliada.Categoria.values:
++        categoria = ""
 +    status = request.GET.get("status", "")
 +    if status not in OfertaAfiliada.Status.values:
 +        status = ""
@@ -901,12 +1048,14 @@ index 0000000..c42f26b
 +        ofertadas = ofertadas.filter(Q(titulo__icontains=busca) | Q(descricao__icontains=busca))
 +    if canal:
 +        ofertadas = ofertadas.filter(canal=canal)
++    if categoria:
++        ofertadas = ofertadas.filter(categoria=categoria)
 +    if status:
 +        ofertadas = ofertadas.filter(status=status)
 +
 +    qt_legado = len(itens_catalogo_legado())
 +    status_legado = {"ativa": "ativo", "rascunho": "oculto"}.get(status, "")
-+    filtrados_legado = buscar_catalogo(busca, status_legado, canal) if busca or canal or status else []
++    filtrados_legado = buscar_catalogo(busca, status_legado, canal) if (busca or canal or status) and not categoria else []
 +
 +    tipo = ContentType.objects.get_for_model(OfertaAfiliada)
 +    pks = relacionadas.order_by().annotate(objeto_texto=Cast("pk", CharField())).values("objeto_texto")
@@ -921,11 +1070,17 @@ index 0000000..c42f26b
 +        evento.editar_url = (reverse("painel_afiliados:editar_catalogo_legado", args=[chave]) if chave
 +            else reverse("painel_afiliados:afiliados_ofertaafiliada_change", args=[evento.object_id]))
 +
++    hoje = timezone.localdate()
++    cliques_mes = CliqueAfiliadoDiario.objects.filter(
++        loja__slug=settings.NEXA_AFFILIATE_STORE_SLUG, loja__ativa=True,
++        dia__range=(hoje.replace(day=1), hoje),
++    ).aggregate(total=Sum("total", default=0))["total"]
++
 +    query = request.GET.copy()
 +    query.pop("page", None)
 +    return {
-+        "totais": totais, "q": busca, "canal": canal, "status": status,
-+        "canais": OfertaAfiliada.Canal.choices, "situacoes": OfertaAfiliada.Status.choices,
++        "totais": totais, "cliques_mes": cliques_mes, "q": busca, "canal": canal, "status": status,
++        "canais": OfertaAfiliada.Canal.choices, "categorias": OfertaAfiliada.Categoria.choices, "categoria": categoria, "situacoes": OfertaAfiliada.Status.choices,
 +        "ofertas": Paginator(ofertadas, 12).get_page(request.GET.get("page")),
 +        "filtros_paginacao": query.urlencode(), "recentes": recentes, "qt_legado": qt_legado, "amostra_legado": filtrados_legado[:4],
 +        "total_legado_filtrado": len(filtrados_legado), "status_legado": status_legado,
@@ -1178,15 +1333,79 @@ index 0000000..188b5e1
 +            },
 +        ),
 +    ]
+diff --git a/afiliados/migrations/0005_cliques_afiliados.py b/afiliados/migrations/0005_cliques_afiliados.py
+new file mode 100644
+index 0000000..30a1bca
+--- /dev/null
++++ b/afiliados/migrations/0005_cliques_afiliados.py
+@@ -0,0 +1,29 @@
++# Generated by Django 6.0.3 on 2026-12-16 08:54
++
++import django.db.models.deletion
++from django.db import migrations, models
++
++
++class Migration(migrations.Migration):
++
++    dependencies = [
++        ('afiliados', '0004_fechamento_comissao'),
++        ('lojas', '0013_loja_cobranca_automatica_ativa_and_more'),
++    ]
++
++    operations = [
++        migrations.CreateModel(
++            name='CliqueAfiliadoDiario',
++            fields=[
++                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
++                ('oferta_chave', models.CharField(max_length=85)),
++                ('canal', models.CharField(choices=[('amazon', 'Amazon'), ('shopee', 'Shopee'), ('mercado_livre', 'Mercado Livre')], max_length=20)),
++                ('dia', models.DateField()),
++                ('total', models.PositiveBigIntegerField(default=0)),
++                ('loja', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to='lojas.loja')),
++            ],
++            options={
++                'constraints': [models.UniqueConstraint(fields=('loja', 'dia', 'oferta_chave', 'canal'), name='afiliados_clique_diario_unico')],
++            },
++        ),
++    ]
+diff --git a/afiliados/migrations/0006_categoria_referencia.py b/afiliados/migrations/0006_categoria_referencia.py
+new file mode 100644
+index 0000000..a8699a9
+--- /dev/null
++++ b/afiliados/migrations/0006_categoria_referencia.py
+@@ -0,0 +1,23 @@
++# Generated by Django 6.0.3 on 2026-12-16 09:08
++
++from django.db import migrations, models
++
++
++class Migration(migrations.Migration):
++
++    dependencies = [
++        ('afiliados', '0005_cliques_afiliados'),
++    ]
++
++    operations = [
++        migrations.AddField(
++            model_name='ofertaafiliada',
++            name='categoria',
++            field=models.CharField(blank=True, choices=[('audio', 'Áudio'), ('informatica', 'Informática'), ('celular', 'Celular e acessórios'), ('cameras', 'Câmeras e vídeo'), ('casa', 'Casa conectada'), ('eletro', 'Eletroportáteis'), ('jogos', 'Jogos'), ('outros', 'Outros')], max_length=16),
++        ),
++        migrations.AddField(
++            model_name='ofertaafiliada',
++            name='referencia_catalogo',
++            field=models.CharField(blank=True, max_length=80, verbose_name='ID do anúncio na plataforma'),
++        ),
++    ]
 diff --git a/afiliados/migrations/__init__.py b/afiliados/migrations/__init__.py
 new file mode 100644
 index 0000000..e69de29
 diff --git a/afiliados/models.py b/afiliados/models.py
 new file mode 100644
-index 0000000..181b2e4
+index 0000000..6f823fb
 --- /dev/null
 +++ b/afiliados/models.py
-@@ -0,0 +1,72 @@
+@@ -0,0 +1,100 @@
 +from urllib.parse import urlsplit
 +
 +from django.core.exceptions import ValidationError
@@ -1205,6 +1424,16 @@ index 0000000..181b2e4
 +        RASCUNHO = "rascunho", "Rascunho"
 +        ATIVA = "ativa", "Ativa"
 +
++    class Categoria(models.TextChoices):
++        AUDIO = "audio", "Áudio"
++        INFORMATICA = "informatica", "Informática"
++        CELULAR = "celular", "Celular e acessórios"
++        CAMERAS = "cameras", "Câmeras e vídeo"
++        CASA = "casa", "Casa conectada"
++        ELETRO = "eletro", "Eletroportáteis"
++        JOGOS = "jogos", "Jogos"
++        OUTROS = "outros", "Outros"
++
 +    DOMINIOS = {
 +        Canal.AMAZON: {"www.amazon.com.br", "amazon.com.br", "amzn.to"},
 +        Canal.SHOPEE: {"shopee.com.br", "www.shopee.com.br", "s.shopee.com.br"},
@@ -1213,6 +1442,8 @@ index 0000000..181b2e4
 +    }
 +
 +    loja = models.ForeignKey("lojas.Loja", editable=False, on_delete=models.CASCADE)
++    categoria = models.CharField(max_length=16, choices=Categoria.choices, blank=True)
++    referencia_catalogo = models.CharField("ID do anúncio na plataforma", max_length=80, blank=True)
 +    legado_id = models.CharField(max_length=64, blank=True, editable=False)
 +    titulo = models.CharField("título", max_length=150)
 +    descricao = models.TextField("descrição", max_length=600, blank=True)
@@ -1259,6 +1490,22 @@ index 0000000..181b2e4
 +    """Armazenamento opcional no PostgreSQL do painel dedicado."""
 +    nome = models.CharField(primary_key=True, max_length=100)
 +    conteudo = models.BinaryField(editable=False)
++
++
++class CliqueAfiliadoDiario(models.Model):
++    """Contagem agregada; não possui identificador de visitante nem evento individual."""
++
++    loja = models.ForeignKey("lojas.Loja", on_delete=models.CASCADE)
++    oferta_chave = models.CharField(max_length=85)
++    canal = models.CharField(max_length=20, choices=OfertaAfiliada.Canal.choices)
++    dia = models.DateField()
++    total = models.PositiveBigIntegerField(default=0)
++
++    class Meta:
++        constraints = [
++            models.UniqueConstraint(fields=("loja", "dia", "oferta_chave", "canal"),
++                                    name="afiliados_clique_diario_unico"),
++        ]
 diff --git a/afiliados/sqlite_disk.py b/afiliados/sqlite_disk.py
 new file mode 100644
 index 0000000..38d0ce3
@@ -1352,10 +1599,10 @@ index 0000000..38d0ce3
 +    return destino
 diff --git a/afiliados/static/afiliados/gestor.css b/afiliados/static/afiliados/gestor.css
 new file mode 100644
-index 0000000..952669d
+index 0000000..d5740f0
 --- /dev/null
 +++ b/afiliados/static/afiliados/gestor.css
-@@ -0,0 +1,181 @@
+@@ -0,0 +1,189 @@
 +.nexa-gestao {
 +  --nexa-page:#f3f6fb;--nexa-paper:#fff;--nexa-ink:#182a44;--nexa-muted:#51617b;--nexa-border:#dce4f0;
 +  --nexa-blue:#174eac;--nexa-light:#edf4ff;--nexa-green:#086442;--nexa-green-bg:#e5f6ed;
@@ -1537,6 +1784,14 @@ index 0000000..952669d
 +  .nx-grade-catalogo {grid-template-columns:repeat(3,minmax(0,1fr))}
 +  .nx-grade-edicao {grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
 +}
++
++.nx-clique-atalhos {display:flex;flex-wrap:wrap;gap:.35rem;margin-top:.4rem}
++.nx-clique-atalhos a[aria-current=page] {background:var(--nexa-light);box-shadow:inset 0 -2px 0 var(--nexa-blue)}
++.nx-clique-grade {display:grid;gap:.75rem;grid-template-columns:minmax(0,1fr)}
++.nexa-dashboard .nx-clique-linha {display:grid;grid-template-columns:minmax(0,1fr) auto}
++.nexa-dashboard .nx-clique-linha>div:first-child {grid-column:auto}
++.nx-clique-linha time {font-variant-numeric:tabular-nums}
++@media(min-width:785px) { .nx-clique-grade {grid-template-columns:minmax(0,2fr) minmax(0,1fr)} }
 diff --git a/afiliados/storage.py b/afiliados/storage.py
 new file mode 100644
 index 0000000..c62f35b
@@ -1788,6 +2043,75 @@ index 0000000..73626fb
 +{% endif %}
 +{% endif %}
 +{% endblock %}
+diff --git a/afiliados/templates/gestor/cliques.html b/afiliados/templates/gestor/cliques.html
+new file mode 100644
+index 0000000..6a6a058
+--- /dev/null
++++ b/afiliados/templates/gestor/cliques.html
+@@ -0,0 +1,63 @@
++{% extends "gestor/base.html" %}
++{% block painel_titulo %}Cliques de afiliados{% endblock %}
++{% block painel_nav %}{% include "gestor/navegacao.html" with secao="cliques" %}{% endblock %}
++{% block painel_corpo %}
++{% url 'painel_afiliados:cliques' as cliques_url %}
++<div class="nx-cabecalho">
++  <p class="nx-rotulo">DESEMPENHO · AFILIADOS</p>
++  <h1>Cliques de saída</h1>
++  <p>Veja quais ofertas levaram visitantes da vitrine oficial às lojas. Um clique não confirma venda nem comissão.</p>
++</div>
++<section class="nexa-cartao nexa-secao nx-fin-filtros nx-clique-periodo" aria-labelledby="nx-periodo-titulo">
++  <div>
++    <h2 id="nx-periodo-titulo">Período</h2>
++    <div class="nx-clique-atalhos">
++      <a class="nexa-botao nexa-botao-editar" href="{{ cliques_url }}?periodo=7"{% if periodo == "7" %} aria-current="page"{% endif %}>7 dias</a>
++      <a class="nexa-botao nexa-botao-editar" href="{{ cliques_url }}?periodo=30"{% if periodo == "30" %} aria-current="page"{% endif %}>30 dias</a>
++      <a class="nexa-botao nexa-botao-editar" href="{{ cliques_url }}"{% if periodo == "mes" %} aria-current="page"{% endif %}>Por mês</a>
++    </div>
++  </div>
++  <form method="get" class="nx-filtro-mes">
++    <input type="hidden" name="periodo" value="mes">
++    <label class="nx-acessivel" for="mes-cliques">Mês dos cliques</label>
++    <input id="mes-cliques" name="mes" type="month" value="{{ mes }}" max="{{ mes_maximo }}" min="2000-01" required>
++    <button class="nexa-botao nexa-botao-normal" type="submit">Ver mês</button>
++  </form>
++</section>
++<div class="nexa-metricas" aria-label="Resumo do período">
++  <div class="nexa-cartao nexa-metrica"><span>Total de cliques</span><strong>{{ total }}</strong><small>{{ inicio|date:"d/m/Y" }} a {{ fim|date:"d/m/Y" }}</small></div>
++  {% for canal, cliques in por_plataforma %}
++    <div class="nexa-cartao nexa-metrica"><span>{{ canal }}</span><strong>{{ cliques }}</strong><small>Clique{{ cliques|pluralize:"s" }} registrado{{ cliques|pluralize:"s" }}</small></div>
++  {% endfor %}
++</div>
++{% if total %}
++<div class="nx-clique-grade">
++  <section class="nexa-cartao nexa-secao" aria-labelledby="cliques-ofertas">
++    <div class="nexa-secao-titulo"><div><h2 id="cliques-ofertas">Por oferta</h2><p>Da mais clicada à menos clicada, no período selecionado.</p></div></div>
++    <ul class="nexa-registros">
++    {% for item in por_oferta %}
++      <li class="nexa-registro nx-clique-linha"><div><strong>{{ item.nome }}</strong><small>{{ item.plataforma }}</small></div><span class="nexa-status">{{ item.cliques }} clique{{ item.cliques|pluralize:"s" }}</span></li>
++    {% endfor %}
++    </ul>
++    {% if por_oferta.has_other_pages %}
++    <nav class="nexa-paginacao" aria-label="Páginas das ofertas">
++      {% if por_oferta.has_previous %}<a href="?periodo={{ periodo }}&amp;mes={{ mes }}&amp;page={{ por_oferta.previous_page_number }}">← Anterior</a>{% endif %}
++      <span>Página {{ por_oferta.number }} de {{ por_oferta.paginator.num_pages }}</span>
++      {% if por_oferta.has_next %}<a href="?periodo={{ periodo }}&amp;mes={{ mes }}&amp;page={{ por_oferta.next_page_number }}">Próxima →</a>{% endif %}
++    </nav>
++    {% endif %}
++  </section>
++  <section class="nexa-cartao nexa-secao" aria-labelledby="cliques-dias">
++    <div class="nexa-secao-titulo"><div><h2 id="cliques-dias">Por dia</h2><p>Somente dias com cliques.</p></div></div>
++    <ul class="nexa-registros">
++    {% for item in por_dia %}
++      <li class="nexa-registro nx-clique-linha"><time datetime="{{ item.dia|date:'Y-m-d' }}">{{ item.dia|date:"d/m/Y" }}</time><strong>{{ item.cliques }}</strong></li>
++    {% endfor %}
++    </ul>
++  </section>
++</div>
++{% else %}
++<p class="nx-aviso" role="status"><strong>Nenhum clique registrado no período.</strong> O painel só conta a partir da ativação da medição na vitrine oficial; não recupera cliques antigos nem de links compartilhados diretamente em outras páginas.</p>
++{% endif %}
++<p class="nx-ajuda">Os números são agregados e podem não incluir cliques de navegadores que bloqueiam a medição. Para vendas e comissões, vale o relatório da plataforma de afiliados.</p>
++{% endblock %}
 diff --git a/afiliados/templates/gestor/conta.html b/afiliados/templates/gestor/conta.html
 new file mode 100644
 index 0000000..9c86d67
@@ -1804,10 +2128,10 @@ index 0000000..9c86d67
 +{% include "admin/color_theme_toggle.html" %}
 diff --git a/afiliados/templates/gestor/index.html b/afiliados/templates/gestor/index.html
 new file mode 100644
-index 0000000..b97a239
+index 0000000..94d5b2d
 --- /dev/null
 +++ b/afiliados/templates/gestor/index.html
-@@ -0,0 +1,102 @@
+@@ -0,0 +1,113 @@
 +{% extends "gestor/base.html" %}
 +{% block painel_titulo %}Visão geral{% endblock %}
 +{% block painel_nav %}{% include "gestor/navegacao.html" with secao="inicio" %}{% endblock %}
@@ -1816,6 +2140,7 @@ index 0000000..b97a239
 +{% url 'painel_afiliados:afiliados_ofertaafiliada_add' as adicionar_url %}
 +{% url 'painel_afiliados:catalogo_legado' as legado_url %}
 +{% url 'painel_afiliados:comissoes' as comissoes_url %}
++{% url 'painel_afiliados:cliques' as cliques_url %}
 +  <section class="nexa-hero">
 +    <div>
 +      <p class="nexa-selo"><span></span> ÁREA DO GESTOR</p>
@@ -1840,6 +2165,11 @@ index 0000000..b97a239
 +      <span>Catálogo original</span><strong>{{ qt_legado }}</strong><small>Itens de origem GitHub</small>
 +    </a>
 +    {% endif %}
++    {% if cliques_url %}
++    <a class="nexa-cartao nexa-metrica" href="{{ cliques_url }}">
++      <span>Cliques no mês</span><strong>{{ cliques_mes }}</strong><small>Saídas da vitrine oficial</small>
++    </a>
++    {% endif %}
 +  </div>
 +
 +  <section class="nexa-cartao nexa-secao" id="ofertas" aria-labelledby="ofertas-titulo">
@@ -1853,13 +2183,18 @@ index 0000000..b97a239
 +          {% for valor, rotulo in canais %}<option value="{{ valor }}"{% if canal == valor %} selected{% endif %}>{{ rotulo }}</option>{% endfor %}
 +        </select>
 +      </label>
++      <label>Categoria
++        <select name="categoria"><option value="">Todas</option>
++          {% for valor, rotulo in categorias %}<option value="{{ valor }}"{% if categoria == valor %} selected{% endif %}>{{ rotulo }}</option>{% endfor %}
++        </select>
++      </label>
 +      <label>Situação
 +        <select name="status"><option value="">Todas</option>
 +          {% for valor, rotulo in situacoes %}<option value="{{ valor }}"{% if status == valor %} selected{% endif %}>{{ rotulo }}</option>{% endfor %}
 +        </select>
 +      </label>
 +      <button type="submit" class="nexa-botao nexa-botao-normal">Filtrar</button>
-+      {% if q or canal or status %}<a class="nexa-link nexa-limpar" href="{{ inicio_url }}#ofertas">Limpar filtros</a>{% endif %}
++      {% if q or canal or status or categoria %}<a class="nexa-link nexa-limpar" href="{{ inicio_url }}#ofertas">Limpar filtros</a>{% endif %}
 +    </form>
 +    {% if amostra_legado %}
 +    <h3 class="nx-subtitulo">Resultados no catálogo original ({{ total_legado_filtrado }})</h3>
@@ -1876,13 +2211,13 @@ index 0000000..b97a239
 +    <ul class="nexa-registros">
 +      {% for oferta in ofertas %}
 +      <li class="nexa-registro">
-+        <div><strong>{{ oferta.titulo }}</strong><small>{{ oferta.get_canal_display }} · Atualizada em {{ oferta.atualizado_em|date:"d/m/Y" }}</small></div>
++        <div><strong>{{ oferta.titulo }}</strong><small>{{ oferta.get_canal_display }}{% if oferta.categoria %} · {{ oferta.get_categoria_display }}{% endif %} · Atualizada em {{ oferta.atualizado_em|date:"d/m/Y" }}</small></div>
 +        <span class="nexa-status nexa-{{ oferta.status }}">{{ oferta.get_status_display }}</span>
 +        <a class="nexa-botao nexa-botao-editar" href="{% url 'painel_afiliados:afiliados_ofertaafiliada_change' oferta.pk %}" aria-label="Editar {{ oferta.titulo }}">Editar</a>
 +      </li>
 +      {% empty %}
 +      <li class="nexa-vazio">
-+        {% if q or canal or status %}<strong>Nenhuma oferta corresponde aos filtros.</strong><a class="nexa-link" href="{{ inicio_url }}#ofertas">Listar todas</a>
++        {% if q or canal or status or categoria %}<strong>Nenhuma oferta corresponde aos filtros.</strong><a class="nexa-link" href="{{ inicio_url }}#ofertas">Listar todas</a>
 +        {% else %}<strong>Ainda não há ofertas cadastradas no painel.</strong>
 +          {% if legado_url %}<a class="nexa-link" href="{{ legado_url }}">Ver os itens já publicados no catálogo original</a>{% else %}<span>O catálogo original não é contado nesta seção.</span>{% endif %}
 +        {% endif %}
@@ -1932,17 +2267,19 @@ index 0000000..ef6bb2e
 +<div id="site-name">{% if nx_home %}<a href="{{ nx_home }}">{% endif %}<span class="nx-marca" aria-hidden="true">N</span> NexaStore <span class="nx-marca-painel">Gestor</span>{% if nx_home %}</a>{% endif %}</div>
 diff --git a/afiliados/templates/gestor/navegacao.html b/afiliados/templates/gestor/navegacao.html
 new file mode 100644
-index 0000000..2f30b8b
+index 0000000..08b6921
 --- /dev/null
 +++ b/afiliados/templates/gestor/navegacao.html
-@@ -0,0 +1,10 @@
+@@ -0,0 +1,12 @@
 +{% url 'painel_afiliados:index' as gestao_url %}
 +{% url 'painel_afiliados:catalogo_legado' as catalogo_url %}
 +{% url 'painel_afiliados:comissoes' as financeiro_url %}
++{% url 'painel_afiliados:cliques' as cliques_url %}
 +{% if gestao_url %}
 +<nav class="nx-tabs" aria-label="Seções da NexaStore">
 +  <a href="{{ gestao_url }}"{% if secao == "inicio" %} aria-current="page"{% endif %}>Visão geral</a>
 +  {% if catalogo_url %}<a href="{{ catalogo_url }}"{% if secao == "catalogo" %} aria-current="page"{% endif %}>Catálogo</a>{% endif %}
++  {% if cliques_url %}<a href="{{ cliques_url }}"{% if secao == "cliques" %} aria-current="page"{% endif %}>Cliques</a>{% endif %}
 +  {% if financeiro_url %}<a href="{{ financeiro_url }}"{% if secao == "financeiro" %} aria-current="page"{% endif %}>Comissões</a>{% endif %}
 +</nav>
 +{% endif %}
@@ -2199,6 +2536,136 @@ index 0000000..ae249db
 +            })
 +            self.assertEqual(resposta.status_code, 200)
 +            self.assertIn("imagem", resposta.context["adminform"].form.errors)
+diff --git a/afiliados/tests_cliques.py b/afiliados/tests_cliques.py
+new file mode 100644
+index 0000000..15a1541
+--- /dev/null
++++ b/afiliados/tests_cliques.py
+@@ -0,0 +1,124 @@
++import json
++from datetime import date, timedelta
++from pathlib import Path
++
++from django.conf import settings
++from django.contrib.auth import get_user_model
++from django.test import Client, TestCase, override_settings
++from django.urls import reverse
++from django.utils import timezone
++
++from lojas.models import Loja
++
++from .models import CliqueAfiliadoDiario, OfertaAfiliada
++
++MASTER = "gestor-clique"
++HOST = "www.nexastoreofficial.com.br"
++
++
++@override_settings(
++    ROOT_URLCONF="plataforma.urls_painel", ALLOWED_HOSTS=[HOST, "nexastoreofficial.com.br", "testserver",
++                                                        "nexastore-xw5y.onrender.com"],
++    NEXA_AFFILIATE_STORE_SLUG="nexastore", NEXA_PANEL_SMOKE=False,
++    PANEL_STOREFRONT_DIR=Path(settings.BASE_DIR) / "vitrine-publica",
++    STORAGES={"default": {"BACKEND": "afiliados.storage.PainelDatabaseStorage"},
++              "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"}},
++)
++class CliquesTests(TestCase):
++    @classmethod
++    def setUpTestData(cls):
++        cls.master = get_user_model().objects.create_superuser(MASTER, password="exemplo-so-testes")
++        cls.loja = Loja.objects.create(slug="nexastore", nome="NexaStore", dono=cls.master)
++        outro = get_user_model().objects.create_user("outro-lojista", password="exemplo-so-testes", is_staff=True)
++        cls.outra = Loja.objects.create(slug="outra", nome="Outra loja", dono=outro)
++        cls.ativo = OfertaAfiliada.objects.create(loja=cls.loja, titulo="Oferta ativa teste", canal="shopee",
++                                                 status="ativa", url="https://s.shopee.com.br/teste")
++        cls.inativo = OfertaAfiliada.objects.create(loja=cls.loja, titulo="Oferta em rascunho", canal="shopee",
++                                                   status="rascunho", url="https://s.shopee.com.br/outro")
++        cls.de_outra_loja = OfertaAfiliada.objects.create(loja=cls.outra, titulo="Oferta da outra loja", canal="shopee",
++                                                         status="ativa", url="https://s.shopee.com.br/teste")
++
++    def setUp(self):
++        self.endpoint = reverse("registrar_clique")
++        self.publico = Client(enforce_csrf_checks=True)
++        self.elegivel = "legado:amz-b074l9l5kz"
++        self.entrada = reverse("painel_afiliados:cliques")
++
++    def registrar(self, chave, *, host=HOST, origem=f"https://{HOST}", site="same-origin", marcador="1", **valores):
++        return self.publico.post(self.endpoint, json.dumps({"oferta": chave, **valores}), content_type="application/json",
++                                 secure=True, HTTP_HOST=host, HTTP_ORIGIN=origem,
++                                 HTTP_SEC_FETCH_SITE=site, HTTP_X_NEXA_CLIQUE=marcador)
++
++    def test_registra_sem_sessao_sem_cookies_so_os_dados_agregados(self):
++        for _ in range(2):
++            resposta = self.registrar(self.elegivel)
++            self.assertEqual(resposta.status_code, 204)
++            self.assertFalse(resposta.cookies)
++            self.assertFalse(resposta.has_header("Access-Control-Allow-Origin"))
++        mobile_apex = "nexastoreofficial.com.br"
++        self.assertEqual(self.registrar(f"oferta:{self.ativo.pk}", host=mobile_apex, origem=f"https://{mobile_apex}").status_code, 204)
++        dados = list(CliqueAfiliadoDiario.objects.order_by("oferta_chave").values())
++        self.assertEqual(dados, [
++            {"id": dados[0]["id"], "loja_id": self.loja.pk, "oferta_chave": self.elegivel,
++             "canal": "amazon", "dia": timezone.localdate(), "total": 2},
++            {"id": dados[1]["id"], "loja_id": self.loja.pk, "oferta_chave": f"oferta:{self.ativo.pk}",
++             "canal": "shopee", "dia": timezone.localdate(), "total": 1},
++        ])
++
++    def test_nega_outras_origens_payloads_e_ofertas_despublicadas(self):
++        self.assertEqual(self.registrar(self.elegivel, origem="https://outra.example").status_code, 403)
++        self.assertEqual(self.registrar(self.elegivel, origem="https://nexastoreofficial.com.br").status_code, 403)
++        self.assertEqual(self.registrar(self.elegivel, origem="").status_code, 403)
++        self.assertEqual(self.registrar(self.elegivel, site="same-site").status_code, 403)
++        self.assertEqual(self.registrar(self.elegivel, marcador="").status_code, 403)
++        self.assertEqual(self.registrar(self.elegivel, host="nexastore-xw5y.onrender.com",
++                                        origem="https://nexastore-xw5y.onrender.com").status_code, 403)
++        self.assertEqual(self.registrar(self.elegivel, ip="127.0.0.1").status_code, 400)
++        self.assertEqual(self.registrar("oferta:" + "9" * 350).status_code, 413)
++        self.assertEqual(self.registrar("oferta:00001").status_code, 400)
++        self.assertEqual(self.registrar(f"oferta:{self.de_outra_loja.pk}").status_code, 404)
++        self.assertEqual(self.registrar(f"oferta:{self.inativo.pk}").status_code, 404)
++        self.assertEqual(self.registrar("legado:naoexiste").status_code, 404)
++        self.assertEqual(self.publico.get(self.endpoint, secure=True).status_code, 405)
++        OfertaAfiliada.objects.create(loja=self.loja, titulo="Oculta", canal="amazon", status="rascunho",
++                                     legado_id=self.elegivel.partition(":")[2], url="https://www.amazon.com.br/dp/teste")
++        self.assertEqual(self.registrar(self.elegivel).status_code, 404)
++        self.assertEqual(CliqueAfiliadoDiario.objects.count(), 0)
++
++    def test_relatorio_agrupado_periodos_e_escopo(self):
++        self.assertEqual(self.publico.get(self.entrada, secure=True).status_code, 302)
++        self.client.force_login(self.outra.dono)
++        self.assertEqual(self.client.get(self.entrada, secure=True).status_code, 302)
++        self.client.force_login(self.master)
++        resposta = self.client.get(self.entrada, secure=True)
++        self.assertContains(resposta, "Nenhum clique registrado no período.")
++        self.assertContains(resposta, "Um clique não confirma venda nem comissão.")
++        hoje = timezone.localdate()
++        data_antiga = hoje - timedelta(days=10)
++        for loja, chave, canal, dia, total in (
++            (self.loja, self.elegivel, "amazon", hoje, 2),
++            (self.loja, self.elegivel, "amazon", data_antiga, 3),
++            (self.loja, f"oferta:{self.ativo.pk}", "shopee", hoje, 1),
++            (self.outra, self.elegivel, "amazon", hoje, 67),
++        ):
++            CliqueAfiliadoDiario.objects.create(loja=loja, oferta_chave=chave, canal=canal, dia=dia, total=total)
++        semana = self.client.get(self.entrada, {"periodo": "7"}, secure=True)
++        self.assertEqual(semana.context["total"], 3)
++        self.assertEqual(semana.context["por_dia"], [{"dia": hoje, "cliques": 3}])
++        mes_movel = self.client.get(self.entrada, {"periodo": "30"}, secure=True)
++        self.assertEqual(mes_movel.context["total"], 6)
++        self.assertEqual(mes_movel.context["por_plataforma"], [("Amazon", 5), ("Shopee", 1)])
++        self.assertContains(mes_movel, "Mouse sem fio M170")
++        self.assertContains(mes_movel, "Oferta ativa teste")
++        self.assertContains(mes_movel, "Por dia")
++        fechado = self.client.get(self.entrada, {"periodo": "mes", "mes": data_antiga.strftime("%Y-%m")}, secure=True)
++        self.assertEqual(fechado.context["total"], 6 if hoje.month == data_antiga.month else 3)
++        self.assertEqual(self.client.get(self.entrada, {"mes": "0001-01"}, secure=True).status_code, 404)
++
++    def test_relatorio_inclui_nav_e_politica_na_vitrine(self):
++        self.client.force_login(self.master)
++        index = self.client.get(reverse("painel_afiliados:index"), secure=True)
++        self.assertContains(index, f'href="{self.entrada}"')
++        for rota in ("/", "/catalogo.html", "/salvos.html", "/produto.html", "/air-fryer.html"):
++            self.assertContains(self.publico.get(rota, secure=True), "cliques-vitrine.js")
++        self.assertContains(self.publico.get("/privacidade.html", secure=True), "Estatísticas de cliques da vitrine")
 diff --git a/afiliados/tests_financeiro.py b/afiliados/tests_financeiro.py
 new file mode 100644
 index 0000000..96643a9
@@ -2693,10 +3160,10 @@ index 0000000..bcb2685
 +                self.assertEqual(copia.execute("PRAGMA quick_check").fetchone(), ("ok",))
 diff --git a/afiliados/views.py b/afiliados/views.py
 new file mode 100644
-index 0000000..ed03838
+index 0000000..cea319a
 --- /dev/null
 +++ b/afiliados/views.py
-@@ -0,0 +1,41 @@
+@@ -0,0 +1,42 @@
 +from django.conf import settings
 +from django.http import Http404, JsonResponse
 +from django.utils.cache import patch_vary_headers
@@ -2733,6 +3200,7 @@ index 0000000..ed03838
 +            "titulo": oferta.titulo,
 +            "descricao": oferta.descricao,
 +            "canal": oferta.get_canal_display(),
++            "categoria": oferta.get_categoria_display() if oferta.categoria else "Outros",
 +            "url": oferta.url,
 +            "imagem": request.build_absolute_uri(oferta.imagem.url) if oferta.imagem else None,
 +            "destaque": oferta.destaque,
@@ -2970,10 +3438,10 @@ index 0000000..282ff21
 +]
 diff --git a/plataforma/urls_painel.py b/plataforma/urls_painel.py
 new file mode 100644
-index 0000000..0e08c43
+index 0000000..73c9032
 --- /dev/null
 +++ b/plataforma/urls_painel.py
-@@ -0,0 +1,103 @@
+@@ -0,0 +1,105 @@
 +"""Somente vitrine, catálogo publicado, mídias afiliadas e admin privado."""
 +from functools import partial
 +from pathlib import Path
@@ -2985,7 +3453,7 @@ index 0000000..0e08c43
 +from django.views.decorators.http import require_safe
 +
 +from afiliados.admin import OfertaAfiliadaGestorAdmin
-+from afiliados import catalogo_legado
++from afiliados import catalogo_legado, cliques
 +from afiliados.gestor import contexto_gestor
 +from afiliados.financeiro import financeiro_url_patterns
 +from afiliados.models import ArquivoPainel, OfertaAfiliada
@@ -3008,6 +3476,7 @@ index 0000000..0e08c43
 +    def get_urls(self):
 +        return [
 +            path("comissoes/", include(financeiro_url_patterns)),
++            path("cliques/", self.admin_view(partial(cliques.painel_cliques, site=self)), name="cliques"),
 +            path("catalogo/", self.admin_view(partial(catalogo_legado.listar, site=self)), name="catalogo_legado"),
 +            path("catalogo/<slug:item_id>/", self.admin_view(partial(catalogo_legado.editar, site=self)), name="editar_catalogo_legado"),
 +        ] + super().get_urls()
@@ -3074,6 +3543,7 @@ index 0000000..0e08c43
 +]
 +if not getattr(settings, "NEXA_PANEL_SMOKE", False):
 +    urlpatterns += [
++        path("api/vitrine/cliques/", cliques.registrar_clique, name="registrar_clique"),
 +        re_path(r"^media/nexastore-afiliados/(?P<nome>[a-f0-9]{32}\.webp)$", imagem_painel, name="imagem_painel"),
 +        path("admin/", painel.urls),
 +    ]
@@ -3107,6 +3577,57 @@ index 0000000..4cc8966
 +
 +unset NEXA_BOOTSTRAP_ADMIN_USERNAME NEXA_BOOTSTRAP_ADMIN_PASSWORD
 +exec gunicorn plataforma.wsgi:application --bind "0.0.0.0:${PORT:-10000}" --workers "$workers" --worker-class sync --threads 1
+diff --git a/scripts/testar-cliques-vitrine.cjs b/scripts/testar-cliques-vitrine.cjs
+new file mode 100644
+index 0000000..5ba4124
+--- /dev/null
++++ b/scripts/testar-cliques-vitrine.cjs
+@@ -0,0 +1,45 @@
++"use strict";
++const assert = require("node:assert/strict");
++const fs = require("node:fs");
++const vm = require("node:vm");
++
++const codigo = fs.readFileSync("vitrine-publica/cliques-vitrine.js", "utf8");
++class Element {
++  closest(alvo) {
++    assert.equal(alvo, "a[data-nexa-clique]");
++    return this.link;
++  }
++}
++function configurar(origin) {
++  const handlers = Object.create(null), requisicoes = [];
++  vm.runInNewContext(codigo, {
++    location: {origin}, Element,
++    document: {addEventListener(tipo, cb) { handlers[tipo] = cb; }},
++    fetch(url, opcoes) { requisicoes.push({url, opcoes}); return Promise.resolve({ok: true}); },
++  });
++  return {handlers, requisicoes};
++}
++const {handlers, requisicoes} = configurar("https://www.nexastoreofficial.com.br");
++const filho = new Element();
++filho.link = {href: "https://www.amazon.com.br/dp/B074L9L5KZ?tag=nexastore014-20",
++              dataset: {nexaClique: "legado:amz-b074l9l5kz"}};
++const evento = {target: filho, isTrusted: true, type: "click", button: 0,
++                preventDefault() { throw Error("Fluxo do clique interceptado"); }};
++handlers.click(evento);
++handlers.click({...evento, isTrusted: false});
++handlers.click({...evento, defaultPrevented: true});
++handlers.auxclick({...evento, type: "auxclick", button: 2});
++handlers.auxclick({...evento, type: "auxclick", button: 1});
++assert.equal(requisicoes.length, 2);
++for (const {url, opcoes} of requisicoes) {
++  assert.equal(url, "/api/vitrine/cliques/");
++  assert.equal(opcoes.credentials, "omit");
++  assert.equal(opcoes.referrerPolicy, "strict-origin");
++  assert.equal(opcoes.keepalive, true);
++  assert.deepEqual(JSON.parse(opcoes.body), {oferta:"legado:amz-b074l9l5kz"});
++}
++assert.equal(filho.link.href,"https://www.amazon.com.br/dp/B074L9L5KZ?tag=nexastore014-20");
++assert.deepEqual(Object.keys(configurar("https://nexastore-loja.onrender.com").handlers), []);
++assert.deepEqual(Object.keys(configurar("https://nexastore-painel-smoke.onrender.com").handlers), []);
++assert.ok(configurar("https://nexastoreofficial.com.br").handlers.click);
++console.log("Cliques: envio anônimo e não bloqueante, ativação limitada ao domínio oficial.");
 diff --git a/scripts/testar-vitrine-origens.cjs b/scripts/testar-vitrine-origens.cjs
 new file mode 100644
 index 0000000..6471264
@@ -3180,18 +3701,74 @@ index 0000000..6471264
 +  assert(t.secao.hidden && t.menu.hidden);
 +  console.log("JS aprovado: origem exata, sem credenciais, mídia restrita, gestão opt-in, 112 itens preservados.");
 +})().catch(e=>{ console.error(e); process.exitCode=1; });
+diff --git a/vitrine-publica/air-fryer.html b/vitrine-publica/air-fryer.html
+index 9afeae8..7980e2d 100644
+--- a/vitrine-publica/air-fryer.html
++++ b/vitrine-publica/air-fryer.html
+@@ -24,6 +24,7 @@
+   <link rel="stylesheet" href="air-fryer.css">
+   <script defer src="catalogo-aprovado.js"></script>
+   <script defer src="air-fryer.js"></script>
++  <script defer src="cliques-vitrine.js"></script>
+ </head>
+ <body>
+   <a class="pular" href="#comparar">Pular para os modelos</a>
+diff --git a/vitrine-publica/air-fryer.js b/vitrine-publica/air-fryer.js
+index 21c7913..75b161d 100644
+--- a/vitrine-publica/air-fryer.js
++++ b/vitrine-publica/air-fryer.js
+@@ -21,6 +21,7 @@
+ 
+     const link = document.createElement("a");
+     link.href = oferta.link_afiliado;
++    link.dataset.nexaClique = "legado:" + id;
+     link.target = "_blank";
+     link.rel = "sponsored noopener";
+     link.referrerPolicy = "strict-origin";
 diff --git a/vitrine-publica/catalogo.html b/vitrine-publica/catalogo.html
-index b6a6660..0de06d9 100644
+index b6a6660..c69ca4f 100644
 --- a/vitrine-publica/catalogo.html
 +++ b/vitrine-publica/catalogo.html
-@@ -12,6 +12,7 @@
+@@ -12,6 +12,8 @@
    <link rel="stylesheet" href="ofertas.css">
    <script defer src="catalogo-aprovado.js"></script>
    <script defer src="mercado.js"></script>
++  <script defer src="cliques-vitrine.js"></script>
 +  <script defer src="painel-config.js"></script>
    <script defer src="ofertas-painel.js"></script>
  </head>
  <body data-page="catalogo">
+diff --git a/vitrine-publica/cliques-vitrine.js b/vitrine-publica/cliques-vitrine.js
+new file mode 100644
+index 0000000..ca2b876
+--- /dev/null
++++ b/vitrine-publica/cliques-vitrine.js
+@@ -0,0 +1,25 @@
++(() => {
++  "use strict";
++  if (!["https://nexastoreofficial.com.br", "https://www.nexastoreofficial.com.br"].includes(location.origin)) return;
++
++  function registrar(evento) {
++    if (!evento.isTrusted || evento.defaultPrevented) return;
++    if (evento.type === "auxclick" ? evento.button !== 1 : evento.button !== 0) return;
++    const link = evento.target instanceof Element ? evento.target.closest("a[data-nexa-clique]") : null;
++    if (!link || !link.href.startsWith("https://")) return;
++    const oferta = link.dataset.nexaClique;
++    if (!/^(?:legado:[a-z0-9_-]{1,75}|oferta:[1-9][0-9]{0,14})$/.test(oferta)) return;
++
++    // Não intercepta a abertura do destino nem faz o visitante aguardar.
++    // Não envia credenciais, cookies, o endereço da oferta ou o caminho da página.
++    fetch("/api/vitrine/cliques/", {
++      method: "POST", mode: "same-origin", credentials: "omit",
++      referrerPolicy: "strict-origin", cache: "no-store", keepalive: true,
++      headers: {"Content-Type": "application/json", "X-Nexa-Clique": "1"},
++      body: JSON.stringify({oferta}),
++    }).catch(() => {});
++  }
++
++  document.addEventListener("click", registrar);
++  document.addEventListener("auxclick", registrar);
++})();
 diff --git a/vitrine-publica/configurar-painel.cjs b/vitrine-publica/configurar-painel.cjs
 new file mode 100644
 index 0000000..e9679a4
@@ -3209,6 +3786,18 @@ index 0000000..e9679a4
 +}
 +fs.writeFileSync(path.join(__dirname, "painel-config.js"),
 +  "window.NEXA_PAINEL_PUBLIC_ORIGIN = " + JSON.stringify(origin) + ";\n");
+diff --git a/vitrine-publica/entrega.html b/vitrine-publica/entrega.html
+index 2ea0575..8d8cd40 100644
+--- a/vitrine-publica/entrega.html
++++ b/vitrine-publica/entrega.html
+@@ -12,6 +12,7 @@
+   <link rel="stylesheet" href="ofertas.css">
+   <script defer src="catalogo-aprovado.js"></script>
+   <script defer src="mercado.js"></script>
++  <script defer src="cliques-vitrine.js"></script>
+ </head>
+ <body data-page="entrega">
+ <a class="pular" href="#conteudo">Pular para o conteúdo</a>
 diff --git a/vitrine-publica/gestao.html b/vitrine-publica/gestao.html
 new file mode 100644
 index 0000000..9b41020
@@ -3253,20 +3842,69 @@ index 0000000..859318e
 +  const status = document.querySelector("#acesso-status");
 +  if (status) status.textContent = "Entre com a conta de administrador da loja.";
 +})();
-diff --git a/vitrine-publica/index.html b/vitrine-publica/index.html
-index 04a9f9d..e615052 100644
---- a/vitrine-publica/index.html
-+++ b/vitrine-publica/index.html
+diff --git a/vitrine-publica/guias.html b/vitrine-publica/guias.html
+index 5159c7c..779da9e 100644
+--- a/vitrine-publica/guias.html
++++ b/vitrine-publica/guias.html
 @@ -12,6 +12,7 @@
    <link rel="stylesheet" href="ofertas.css">
    <script defer src="catalogo-aprovado.js"></script>
    <script defer src="mercado.js"></script>
++  <script defer src="cliques-vitrine.js"></script>
+ </head>
+ <body data-page="guias">
+ <a class="pular" href="#conteudo">Pular para o conteúdo</a>
+diff --git a/vitrine-publica/index.html b/vitrine-publica/index.html
+index 04a9f9d..0bcf6c1 100644
+--- a/vitrine-publica/index.html
++++ b/vitrine-publica/index.html
+@@ -12,6 +12,8 @@
+   <link rel="stylesheet" href="ofertas.css">
+   <script defer src="catalogo-aprovado.js"></script>
+   <script defer src="mercado.js"></script>
++  <script defer src="cliques-vitrine.js"></script>
 +  <script defer src="painel-config.js"></script>
    <script defer src="ofertas-painel.js"></script>
  </head>
  <body data-page="home">
+diff --git a/vitrine-publica/loja.html b/vitrine-publica/loja.html
+index d2aa8c4..b66ef75 100644
+--- a/vitrine-publica/loja.html
++++ b/vitrine-publica/loja.html
+@@ -12,6 +12,7 @@
+   <link rel="stylesheet" href="ofertas.css">
+   <script defer src="catalogo-aprovado.js"></script>
+   <script defer src="mercado.js"></script>
++  <script defer src="cliques-vitrine.js"></script>
+ </head>
+ <body data-page="loja">
+ <a class="pular" href="#conteudo">Pular para o conteúdo</a>
+diff --git a/vitrine-publica/lojas.html b/vitrine-publica/lojas.html
+index ef33ccd..8f2ddf3 100644
+--- a/vitrine-publica/lojas.html
++++ b/vitrine-publica/lojas.html
+@@ -12,6 +12,7 @@
+   <link rel="stylesheet" href="ofertas.css">
+   <script defer src="catalogo-aprovado.js"></script>
+   <script defer src="mercado.js"></script>
++  <script defer src="cliques-vitrine.js"></script>
+ </head>
+ <body data-page="lojas">
+ <a class="pular" href="#conteudo">Pular para o conteúdo</a>
+diff --git a/vitrine-publica/marcas.html b/vitrine-publica/marcas.html
+index ad56b33..87eca47 100644
+--- a/vitrine-publica/marcas.html
++++ b/vitrine-publica/marcas.html
+@@ -12,6 +12,7 @@
+   <link rel="stylesheet" href="ofertas.css">
+   <script defer src="catalogo-aprovado.js"></script>
+   <script defer src="mercado.js"></script>
++  <script defer src="cliques-vitrine.js"></script>
+ </head>
+ <body data-page="marcas">
+ <a class="pular" href="#conteudo">Pular para o conteúdo</a>
 diff --git a/vitrine-publica/mercado.js b/vitrine-publica/mercado.js
-index aa95ac6..c74ff18 100644
+index aa95ac6..177fbc1 100644
 --- a/vitrine-publica/mercado.js
 +++ b/vitrine-publica/mercado.js
 @@ -45,6 +45,9 @@
@@ -3279,8 +3917,16 @@ index aa95ac6..c74ff18 100644
      const posicao = figuras.indexOf(produto.ilustracao);
      if (posicao === -1) return "";
      const coluna = posicao % 6;
+@@ -89,6 +92,7 @@
+     const destino = produto.loja === "Amazon" ? "na Amazon" : "em " + html(produto.loja);
+     return `<a class="botao oferta-link" href="${html(produto.link_afiliado)}"
+       rel="sponsored noopener" referrerpolicy="strict-origin" target="_blank"
++      data-nexa-clique="legado:${html(produto.id)}"
+       aria-label="Ver preço de ${html(produto.nome)} ${destino}">Ver preço ${destino}
+       <span aria-hidden="true" class="icone-externo"></span></a>
+       <small class="aviso-afiliado">Publicidade · Link de afiliado</small>`;
 diff --git a/vitrine-publica/ofertas-painel.js b/vitrine-publica/ofertas-painel.js
-index 4d509fd..e73def0 100644
+index 4d509fd..5ee8fc0 100644
 --- a/vitrine-publica/ofertas-painel.js
 +++ b/vitrine-publica/ofertas-painel.js
 @@ -4,6 +4,10 @@
@@ -3311,7 +3957,15 @@ index 4d509fd..e73def0 100644
            const img = criar("img", "arte-card");
            img.src = imagemUrl.href;
            img.alt = "";
-@@ -60,7 +62,9 @@
+@@ -49,6 +51,7 @@
+     const info = criar("div", "card-info");
+     const link = criar("a", "botao oferta-link", "Ver preço na loja");
+     link.href = destino.href;
++    if (Number.isSafeInteger(oferta.id) && oferta.id > 0) link.dataset.nexaClique = "oferta:" + oferta.id;
+     link.target = "_blank";
+     link.rel = "sponsored noopener";
+     link.referrerPolicy = "strict-origin";
+@@ -60,18 +63,56 @@
      return artigo;
    }
  
@@ -3322,6 +3976,57 @@ index 4d509fd..e73def0 100644
      .then((resposta) => resposta.ok && resposta.headers.get("content-type")?.includes("application/json")
        ? resposta.json() : null)
      .then((dados) => {
+       if (!Array.isArray(dados?.ofertas)) return;
+       const ofertas = dados.ofertas.filter((o) => o && typeof o.titulo === "string" && o.titulo.trim())
+         .sort((a, b) => Number(b.destaque === true) - Number(a.destaque === true));
+-      for (const oferta of ofertas) {
+-        const destino = permitido(oferta.url, oferta.canal);
+-        if (destino) area.append(montar(oferta, destino));
++      const itens = ofertas.map(o => ({o, destino: permitido(o.url, o.canal)})).filter(x => x.destino);
++      if (!itens.length) return;
++      const norm = x => String(x || "").normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().trim();
++      const busca = criar("input"); busca.type = "search"; busca.maxLength = 120;
++      busca.placeholder = "Ex.: câmera, fone, carregador";
++      busca.value = (new URLSearchParams(location.search).get("q") || "").slice(0, 120);
++      const cat = criar("select"), canal = criar("select");
++      const options = (select, heading, values) => {
++        const all = criar("option", "", heading); all.value = ""; select.append(all);
++        for (const value of [...new Set(values)].sort((a,b) => a.localeCompare(b, "pt-BR"))) {
++          const opt = criar("option", "", value); opt.value = value; select.append(opt);
++        }
++      };
++      options(cat, "Todas as categorias", itens.map(x => x.o.categoria || "Outros"));
++      options(canal, "Todas as lojas", itens.map(x => x.o.canal));
++      const filters = criar("div", "gestor-ofertas-filtros");
++      for (const [title, field] of [["Buscar nestas ofertas",busca],["Categoria",cat],["Loja parceira",canal]]) {
++        const label = criar("label", "", title); label.append(field); filters.append(label);
++      }
++      const total = criar("p", "gestor-ofertas-total"); total.setAttribute("aria-live","polite");
++      const mais = criar("button", "botao", "Mostrar mais ofertas"); mais.type = "button";
++      const controls=criar("div", "gestor-ofertas-mais"); controls.append(mais);
++      area.before(filters, total); area.after(controls);
++      let limite=12;
++      function exibir(reiniciar) {
++        if (reiniciar) limite = 12;
++        const q = norm(busca.value);
++        const filtradas = itens.filter(({o}) =>
++          (!cat.value || (o.categoria || "Outros") === cat.value) && (!canal.value || o.canal === canal.value) &&
++          (!q || q.split(/\s+/).every(parte => norm([o.titulo,o.descricao,o.categoria,o.canal].join(" ")).includes(parte))));
++        area.replaceChildren(...filtradas.slice(0,limite).map(({o,destino}) => montar(o,destino)));
++        total.textContent = filtradas.length ? "Mostrando " + Math.min(limite,filtradas.length) + " de " + filtradas.length + " ofertas."
++          : "Nenhuma oferta corresponde à busca.";
++        controls.hidden = filtradas.length <= limite;
+       }
+-      secao.hidden = !area.childElementCount;
++      busca.addEventListener("input", () => exibir(true));
++      cat.addEventListener("change", () => exibir(true));
++      canal.addEventListener("change", () => exibir(true));
++      mais.addEventListener("click", () => { limite += 12; exibir(false); });
++      exibir(true);
++      secao.hidden = false;
+     })
+     .catch(() => { /* Sem painel publicado, o catálogo original permanece. */ });
+ })();
 diff --git a/vitrine-publica/painel-config.js b/vitrine-publica/painel-config.js
 new file mode 100644
 index 0000000..092e53e
@@ -3330,3 +4035,58 @@ index 0000000..092e53e
 @@ -0,0 +1,2 @@
 +/* Sem painel remoto por padrão. Veja o procedimento de ativação no README. */
 +window.NEXA_PAINEL_PUBLIC_ORIGIN = "";
+diff --git a/vitrine-publica/privacidade.html b/vitrine-publica/privacidade.html
+index 93a7af5..d555e3a 100644
+--- a/vitrine-publica/privacidade.html
++++ b/vitrine-publica/privacidade.html
+@@ -12,6 +12,7 @@
+   <link rel="stylesheet" href="ofertas.css">
+   <script defer src="catalogo-aprovado.js"></script>
+   <script defer src="mercado.js"></script>
++  <script defer src="cliques-vitrine.js"></script>
+ </head>
+ <body data-page="privacidade">
+ <a class="pular" href="#conteudo">Pular para o conteúdo</a>
+@@ -41,6 +42,7 @@
+ <p>Veja como a NexaStore, os programas de afiliados e as lojas tratam os dados durante a navegação e a compra.</p></section>
+ <div class="faq">
+ <details open><summary>Navegar e salvar produtos</summary><p>A vitrine não pede cadastro. Guardamos apenas os códigos dos seus favoritos no armazenamento local do navegador. Para apagá-los, toque novamente no coração ou limpe os dados deste site. A busca e os filtros aparecem no endereço da página e podem ficar no histórico. O serviço de hospedagem pode registrar requisições e dados técnicos de acesso para operar o site.</p></details>
++<details><summary>Estatísticas de cliques da vitrine</summary><p>Quando você aciona um link de oferta no domínio oficial da NexaStore, o site pode somar um clique ao total daquela oferta, loja e dia. Essa estatística não usa cookies, endereço IP, identificação do navegador ou identificadores de visitantes, e não registra cliques individuais, pedidos ou compras. A hospedagem ainda pode manter registros técnicos, conforme descrito acima.</p></details>
+ <details><summary>Compras em lojas externas</summary><p>Os botões abrem a página do produto na loja indicada. Você preenche os dados do pedido e do pagamento no site da loja, que segue a própria política de privacidade. Como em outras visitas a sites, o destino pode receber dados técnicos de acesso, como endereço IP.</p></details>
+ <details><summary>Links de afiliado</summary><p>Os botões sinalizados como links de afiliado podem gerar comissão para a NexaStore por compras elegíveis. A rede de afiliados pode registrar o clique para atribuir a compra. No caso da Amazon, enviamos no link o código do produto e o identificador público de associado da NexaStore. Ao abrir o link, seu navegador também pode informar o domínio de origem. A Amazon pode coletar dados de acesso e usar cookies para reconhecer a indicação, personalizar anúncios e atribuir comissões. Você pode gerenciar os cookies nas configurações do navegador e rever suas preferências de publicidade na conta Amazon.</p></details>
+ <details><summary>Seus direitos e a LGPD</summary><p>O artigo 18 da LGPD prevê direitos como confirmação do tratamento, acesso e correção. Para dados informados durante a compra, consulte o canal de privacidade da loja que recebeu o pedido.</p><p><a href="https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709compilado.htm" rel="noreferrer">Leia a Lei Geral de Proteção de Dados Pessoais (LGPD)</a>.</p></details>
+diff --git a/vitrine-publica/produto.html b/vitrine-publica/produto.html
+index 8d9f8f9..38b715a 100644
+--- a/vitrine-publica/produto.html
++++ b/vitrine-publica/produto.html
+@@ -12,6 +12,7 @@
+   <link rel="stylesheet" href="ofertas.css">
+   <script defer src="catalogo-aprovado.js"></script>
+   <script defer src="mercado.js"></script>
++  <script defer src="cliques-vitrine.js"></script>
+ </head>
+ <body data-page="produto">
+ <a class="pular" href="#conteudo">Pular para o conteúdo</a>
+diff --git a/vitrine-publica/salvos.html b/vitrine-publica/salvos.html
+index 59bdad9..0f3e396 100644
+--- a/vitrine-publica/salvos.html
++++ b/vitrine-publica/salvos.html
+@@ -12,6 +12,7 @@
+   <link rel="stylesheet" href="ofertas.css">
+   <script defer src="catalogo-aprovado.js"></script>
+   <script defer src="mercado.js"></script>
++  <script defer src="cliques-vitrine.js"></script>
+ </head>
+ <body data-page="salvos">
+ <a class="pular" href="#conteudo">Pular para o conteúdo</a>
+diff --git a/vitrine-publica/vitrine-2026.css b/vitrine-publica/vitrine-2026.css
+index 1575739..916e841 100644
+--- a/vitrine-publica/vitrine-2026.css
++++ b/vitrine-publica/vitrine-2026.css
+@@ -77,3 +77,6 @@ h1,h2,h3 {font-weight: 810;letter-spacing:-.05em}
+  .categoria strong {font-size:clamp(.94rem,4vw,1.3rem)}
+  .card h3 {font-size:clamp(1rem,4.1vw,1.4rem)}
+ }
++
++.gestor-ofertas-filtros{display:grid;grid-template-columns:minmax(0,2fr) repeat(2,minmax(0,1fr));gap:.75rem;margin:1rem 0}.gestor-ofertas-filtros label{display:grid;gap:.28rem;font-weight:600}.gestor-ofertas-filtros input,.gestor-ofertas-filtros select{width:100%;min-height:44px;min-width:0;font:inherit;color:inherit;border:1px solid #64748b;border-radius:.5rem;padding:.45rem .65rem;background:#fff;color:#142139}.gestor-ofertas-filtros :focus-visible,.gestor-ofertas-mais button:focus-visible{outline:3px solid #ed9618;outline-offset:2px}.gestor-ofertas-mais{text-align:center;margin:1rem 0}.gestor-ofertas-mais[hidden]{display:none}.gestor-ofertas-total{margin:0 0 .9rem}
++@media(max-width:650px){.gestor-ofertas-filtros{grid-template-columns:repeat(2,minmax(0,1fr))}.gestor-ofertas-filtros label:first-child{grid-column:1/-1}}
