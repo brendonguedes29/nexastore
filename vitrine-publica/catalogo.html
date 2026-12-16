@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="ofertas.css">
   <script defer src="catalogo-aprovado.js"></script>
   <script defer src="mercado.js"></script>
+  <script defer src="ofertas-painel.js"></script>
 </head>
 <body data-page="catalogo">
 <a class="pular" href="#conteudo">Pular para o conteúdo</a>
@@ -46,6 +47,11 @@
   <label>Loja <select id="filtro-loja"><option value="">Todas as lojas</option></select></label>
 </form>
 <a id="link-guia" class="texto-link" hidden></a>
+<section class="seccao produtos-home" id="ofertas-painel" aria-labelledby="ofertas-painel-titulo" hidden>
+  <div class="sec-top"><h2 id="ofertas-painel-titulo">Ofertas da NexaStore</h2></div>
+  <div class="grade" data-ofertas-admin></div>
+  <p class="nota">A compra é finalizada no marketplace indicado. Confira preço, disponibilidade e frete.</p>
+</section>
 <div class="barra-resultados" id="barra-resultados" hidden><p id="resultado-contagem" role="status"></p><button class="link-botao" type="button" id="limpar-filtros">Limpar filtros</button></div>
 <div class="grade" id="resultado-produtos"></div>
 <button class="botao detalhes-link" id="mostrar-mais" type="button" hidden>Ver mais produtos</button>

@@ -123,7 +123,14 @@
       `<a href="${lista(id)}">${html(nome)}</a>`).join("");
     document.querySelector("#contagem-catalogo").textContent = produtos.length
       ? `Ver ${produtos.length} produtos` : "Ver catálogo";
-    grade(document.querySelector("#produtos-home"), produtos.slice(0, 12), semOfertas);
+    const selecaoIds = ["amz-b074l9l5kz", "amz-b07k11fvby", "amz-b0crtyzg5c"];
+    const selecao = selecaoIds.map((id) => porId(produtos, id)).filter(Boolean);
+    const areaSelecao = document.querySelector("#produtos-selecao");
+    if (areaSelecao) {
+      if (selecao.length) grade(areaSelecao, selecao, semOfertas);
+      else areaSelecao.closest("section").hidden = true;
+    }
+    grade(document.querySelector("#produtos-home"), produtos.filter((produto) => !selecaoIds.includes(produto.id)).slice(0, 12), semOfertas);
   }
 
   function renderCatalogo() {

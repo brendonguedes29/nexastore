@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="ofertas.css">
   <script defer src="catalogo-aprovado.js"></script>
   <script defer src="mercado.js"></script>
+  <script defer src="ofertas-painel.js"></script>
 </head>
 <body data-page="home">
 <a class="pular" href="#conteudo">Pular para o conteúdo</a>
@@ -47,6 +48,16 @@
 </section>
 <nav class="atalhos" id="categorias-home" aria-label="Categorias em destaque"></nav>
 <p class="transparencia">Como participante do Programa de Associados da Amazon, sou remunerado pelas compras qualificadas efetuadas. <a href="entrega.html">Como funciona</a></p>
+<section class="seccao produtos-home" aria-labelledby="selecao-setup">
+  <div class="sec-top"><h2 id="selecao-setup">Setup sem gastar à toa</h2></div>
+  <p>Três escolhas para trabalhar na mesa ou ouvir podcasts no caminho. Confira o encaixe, a conexão e o preço antes de comprar.</p>
+  <div class="grade" id="produtos-selecao"></div>
+</section>
+<section class="seccao produtos-home" id="ofertas-painel" aria-labelledby="ofertas-painel-titulo" hidden>
+  <div class="sec-top"><h2 id="ofertas-painel-titulo">Ofertas da NexaStore</h2></div>
+  <div class="grade" data-ofertas-admin></div>
+  <p class="nota">A compra é finalizada no marketplace indicado. Confira preço, disponibilidade e frete.</p>
+</section>
 <section class="seccao produtos-home" aria-labelledby="destaques">
   <div class="sec-top"><h2 id="destaques">Destaques</h2><a class="texto-link" href="catalogo.html">Ver todos <span aria-hidden="true">→</span></a></div>
   <div class="grade" id="produtos-home"></div>

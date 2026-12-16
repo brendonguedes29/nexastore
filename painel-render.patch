@@ -1,0 +1,1013 @@
+diff --git a/PAINEL_AFILIADOS.md b/PAINEL_AFILIADOS.md
+new file mode 100644
+index 0000000..57c9c68
+--- /dev/null
++++ b/PAINEL_AFILIADOS.md
+@@ -0,0 +1,60 @@
++# Painel local de afiliados NexaStore
++
++O modelo é independente dos pedidos, pagamentos e produtos vendidos no checkout.
++O painel reutiliza o login e o admin do Django já existentes. Não importa nem
++edita o banco versionado ou o serviço Nexa Gestão.
++
++- Em um ambiente **comercial e isolado**, configure
++  `NEXA_AFFILIATE_STORE_SLUG` com o slug de uma Loja ativa já cadastrada no
++  banco desse ambiente. Sem essa configuração, o catálogo fica desativado.
++- A entrada privada é `/admin/afiliados/ofertaafiliada/`. Só superusuários
++  ativos têm acesso à seção. Crie a conta master pelo Django nesse
++  ambiente, com credenciais próprias; não reutilize o banco de engenharia.
++- Cadastre título, descrição, imagem própria ou autorizada e o link
++  que o programa gerar. Escolha o marketplace e deixe como rascunho até
++  conferir a ficha. O painel valida o domínio do canal, mas não certifica
++  a propriedade da tag, disponibilidade ou elegibilidade para comissão.
++  Colar um link comum não cria rastreamento.
++- Para editar ou esconder uma oferta, use o painel. Voltar a rascunho
++  remove a ficha do feed; a imagem continua no armazenamento. As imagens
++  escolhidas devem ser adequadas para uso público.
++- O feed GET/HEAD `/api/vitrine/ofertas/` expõe só ofertas ativas da loja
++  configurada, sem credenciais ou dados de cliente. A vitrine estática precisa
++  ser conectada a esse feed antes de receber atualizações do painel. Se houver
++  dois domínios, restrinja CORS à origem exata da vitrine ou sirva o feed na
++  mesma origem. Os testes não fazem chamadas a marketplaces.
++- Ficam fora deste recorte: publicações no Facebook, relatórios de comissões,
++  registro de vendas diretas, estoque, checkout, emissão fiscal e deploy.
++
++## Testes sem tocar no banco real
++
++Com Python 3.13 e as dependências de `requirements.txt` instaladas:
++
++```sh
++env -u RENDER -u NEXA_PRODUCAO -u DATABASE_URL python manage.py test afiliados --settings=plataforma.settings_afiliados_teste
++```
++
++Os testes exercitam o formulário real, o fluxo de cadastro e edição, permissões,
++isolamento, publicação e retirada pelo status de rascunho, upload e os links.
++
++## Prévia local com o site e o feed na mesma origem
++
++O URLConf de **teste** serve a pasta estática em `/vitrine-preview/` sem
++substituir a raiz do Django. É possível apontar a prévia para uma cópia
++separada da vitrine com `NEXA_TEST_STOREFRONT_DIR`. O banco e as imagens da
++prévia precisam ficar dentro de `/tmp` e não são usados na produção.
++
++```sh
++unset RENDER NEXA_PRODUCAO DATABASE_URL
++d=$(mktemp -d /tmp/nexa-preview.XXXXXX)
++export NEXA_TEST_DB="$d/preview.sqlite3" NEXA_TEST_MEDIA="$d/media"
++export NEXA_AFFILIATE_STORE_SLUG=nexastore
++export DJANGO_SETTINGS_MODULE=plataforma.settings_afiliados_teste
++python manage.py migrate
++python manage.py createsuperuser
++python manage.py runserver 127.0.0.1:8123
++```
++
++Crie a Loja de slug `nexastore` no admin usando uma conta dona, depois a oferta.
++Use `http://127.0.0.1:8123/vitrine-preview/` e
++`http://127.0.0.1:8123/api/vitrine/ofertas/`. Não exponha o servidor de testes.
+diff --git a/RENDER_PAINEL_AFILIADOS.md b/RENDER_PAINEL_AFILIADOS.md
+new file mode 100644
+index 0000000..ad42e5a
+--- /dev/null
++++ b/RENDER_PAINEL_AFILIADOS.md
+@@ -0,0 +1,55 @@
++# Painel afiliado: deploy isolado (preparado, não publicado)
++
++Este procedimento monta um **novo Web Service**, a partir da branch
++`feature/painel-afiliados` depois de incluir o patch do backend. Não edite
++nem conecte o novo código ao Nexa Gestão, ao checkout de homologação ou ao
++serviço estático `nexastore-loja`. Não troque DNS, não cancele serviços.
++Não use os arquivos SQLite presentes no repositório, nem o banco existente
++da engenharia. Não há compra própria ou pagamentos neste recorte.
++
++## Prévia hospedada de leitura (sem banco comercial)
++
++Em um **novo** Web Service gratuito, com hostname
++`nexastore-painel-smoke<opcional>.onrender.com`, aplique as variáveis abaixo,
++mais `NEXA_PANEL_SMOKE=1`. **Não** configure URL de banco. O sistema ignora
++banco e remove completamente as rotas admin e mídia nesse modo. O feed
++responde vazio para validar que a vitrine e os 112 itens carregam. Para
++testar login, cadastro, foto e publicação use a prévia local isolada
++documentada em `PAINEL_AFILIADOS.md`; não exponha essa configuração de teste.
++
++## Web Service dedicado do painel gravável
++
++- Runtime: Python; branch: `feature/painel-afiliados`; raiz: repositório.
++- Build Command:
++  `pip install -r requirements.txt && python manage.py collectstatic --noinput`
++- Start Command:
++  `python manage.py migrate --noinput && gunicorn plataforma.wsgi:application --bind 0.0.0.0:$PORT --workers 2`
++- Para a prévia de leitura, inicie somente
++  `gunicorn plataforma.wsgi:application --bind 0.0.0.0:$PORT --workers 2`.
++- Configure `PYTHON_VERSION=3.13.5`, `DJANGO_SETTINGS_MODULE=plataforma.settings_painel`,
++  `SECRET_KEY` exclusiva de pelo menos 50 caracteres, `NEXA_AFFILIATE_STORE_SLUG=nexastore`,
++  e `NEXA_PANEL_ORIGIN=https://<host-do-novo-serviço>` (exato e sem subcaminho).
++- Só no serviço gravável configure `DATABASE_URL`, com credenciais próprias
++  de um PostgreSQL **comercial dedicado e durável**, protegido por TLS conforme
++  o provedor. Não compartilhe o banco de outro projeto.
++- As fotos WebP de até 5 MB e os produtos persistem nesse mesmo banco.
++  O endpoint de mídia é da própria loja e a foto de um rascunho só aparece
++  ao superusuário logado. Não requer disco extra ou Cloudinary.
++- Configure health check `/`, force HTTPS e mantenha backup do banco.
++  Monitore tamanho: imagens ficam no banco. O Free Postgres do Render expira em
++  30 dias; serve só para teste. Um Web Service gratuito também pode dormir
++  e não oferece shell. Não contrate nada sem aprovação.
++
++## Primeiro acesso no ambiente gravável
++
++Com credenciais da loja em um terminal confiável e acesso ao banco **dedicado**,
++rode uma vez `python manage.py createsuperuser` de forma interativa e
++`python manage.py vincular_painel <usuario>`. Nunca envie senha/URL de banco
++em chat, não salve segredo no GitHub e restrinja o acesso ao banco. Em Render
++gratuito faça a inicialização a partir de um terminal autorizado com acesso
++temporário ao banco, não por URL pública ou senha padrão.
++
++Confira `/admin/` como superusuário, cadastre oferta fictícia em rascunho e
++verifique que ela não aparece fora do admin. Publique uma oferta já autorizada,
++confira a foto e o link na vitrine; volte a rascunho para validar retirada.
++Também confirme 404 nas rotas `/checkout/` e `/webhooks/mercadopago/`.
+diff --git a/afiliados/__init__.py b/afiliados/__init__.py
+new file mode 100644
+index 0000000..e69de29
+diff --git a/afiliados/admin.py b/afiliados/admin.py
+new file mode 100644
+index 0000000..900aa04
+--- /dev/null
++++ b/afiliados/admin.py
+@@ -0,0 +1,94 @@
++from io import BytesIO
++from uuid import uuid4
++
++from django import forms
++from django.contrib import admin
++from django.core.files.base import ContentFile
++from django.core.files.uploadedfile import UploadedFile
++from django.conf import settings
++from django.http import Http404
++from django.shortcuts import get_object_or_404
++from PIL import Image, ImageOps, UnidentifiedImageError
++
++from lojas.admin import custom_admin_site
++from lojas.models import Loja
++
++from .models import OfertaAfiliada
++
++
++class OfertaAfiliadaForm(forms.ModelForm):
++    class Meta:
++        model = OfertaAfiliada
++        fields = "__all__"
++        labels = {"canal": "Onde o cliente compra?", "url": "Seu link de afiliado",
++                  "status": "Publicação", "destaque": "Mostrar primeiro na vitrine"}
++        help_texts = {
++            "titulo": "Digite o nome que o cliente verá na vitrine.",
++            "canal": "Escolha a mesma loja em que você gerou o link.",
++            "url": "Cole o link gerado na sua conta de afiliado. Um link comum não registra comissão.",
++            "status": "Rascunho fica oculto. Ativa publica na vitrine. Para retirar a oferta, volte para rascunho.",
++            "destaque": "Ofertas ativas marcadas aqui aparecem antes das outras.",
++        }
++
++    def clean_imagem(self):
++        imagem = self.cleaned_data.get("imagem")
++        if not imagem or not isinstance(imagem, UploadedFile):
++            return imagem
++        if imagem.size > 5 * 1024 * 1024:
++            raise forms.ValidationError("A imagem deve ter até 5 MB.")
++        try:
++            imagem.seek(0)
++            with Image.open(imagem) as visual:
++                if visual.format not in {"JPEG", "PNG", "WEBP"} or max(visual.size) > 3000:
++                    raise forms.ValidationError("Envie JPEG, PNG ou WebP com até 3000 px por lado.")
++                if getattr(visual, "is_animated", False):
++                    raise forms.ValidationError("Envie uma imagem sem animação.")
++                saida = BytesIO()
++                limpa = ImageOps.exif_transpose(visual)
++                limpa = limpa.convert("RGBA" if "A" in limpa.getbands() else "RGB")
++                limpa.save(saida, format="WEBP", quality=88)
++        except (UnidentifiedImageError, OSError, Image.DecompressionBombError) as exc:
++            raise forms.ValidationError("Imagem inválida.") from exc
++        if saida.tell() > 5 * 1024 * 1024:
++            raise forms.ValidationError("A imagem convertida ultrapassou 5 MB. Reduza a resolução.")
++        return ContentFile(saida.getvalue(), name=f"{uuid4().hex}.webp")
++
++
++@admin.register(OfertaAfiliada, site=custom_admin_site)
++class OfertaAfiliadaAdmin(admin.ModelAdmin):
++    form = OfertaAfiliadaForm
++    list_display = ("titulo", "canal", "status", "destaque", "atualizado_em")
++    list_filter = ("canal", "status", "destaque")
++    search_fields = ("titulo",)
++    actions = None
++
++    def _autorizado(self, request):
++        user = request.user
++        return (user.is_active and user.is_staff and user.is_superuser
++                and bool(settings.NEXA_AFFILIATE_STORE_SLUG))
++
++    def has_module_permission(self, request):
++        return self._autorizado(request)
++
++    def has_view_permission(self, request, obj=None):
++        return self._autorizado(request)
++
++    has_change_permission = has_view_permission
++
++    def has_add_permission(self, request):
++        return self._autorizado(request) and Loja.objects.filter(
++            slug=settings.NEXA_AFFILIATE_STORE_SLUG, ativa=True
++        ).exists()
++
++    def has_delete_permission(self, request, obj=None):
++        return False  # Despublicar alterando o status para rascunho.
++
++    def get_queryset(self, request):
++        qs = super().get_queryset(request)
++        return qs.filter(loja__slug=settings.NEXA_AFFILIATE_STORE_SLUG, loja__ativa=True) if self._autorizado(request) else qs.none()
++
++    def save_model(self, request, obj, form, change):
++        if not self._autorizado(request):
++            raise Http404
++        obj.loja = get_object_or_404(Loja, slug=settings.NEXA_AFFILIATE_STORE_SLUG, ativa=True)
++        super().save_model(request, obj, form, change)
+diff --git a/afiliados/apps.py b/afiliados/apps.py
+new file mode 100644
+index 0000000..1fa9c90
+--- /dev/null
++++ b/afiliados/apps.py
+@@ -0,0 +1,7 @@
++from django.apps import AppConfig
++
++
++class AfiliadosConfig(AppConfig):
++    default_auto_field = "django.db.models.BigAutoField"
++    name = "afiliados"
++    verbose_name = "Catálogo de afiliados"
+diff --git a/afiliados/management/__init__.py b/afiliados/management/__init__.py
+new file mode 100644
+index 0000000..e69de29
+diff --git a/afiliados/management/commands/__init__.py b/afiliados/management/commands/__init__.py
+new file mode 100644
+index 0000000..e69de29
+diff --git a/afiliados/management/commands/vincular_painel.py b/afiliados/management/commands/vincular_painel.py
+new file mode 100644
+index 0000000..f73036e
+--- /dev/null
++++ b/afiliados/management/commands/vincular_painel.py
+@@ -0,0 +1,34 @@
++from django.conf import settings
++from django.contrib.auth import get_user_model
++from django.core.management.base import BaseCommand, CommandError
++from django.db import transaction
++
++from lojas.models import Loja
++
++
++class Command(BaseCommand):
++    help = "Vincula a loja deste painel dedicado a um superusuário que já existe."
++
++    def add_arguments(self, parser):
++        parser.add_argument("usuario", help="Usuário já criado com createsuperuser.")
++
++    @transaction.atomic
++    def handle(self, *args, **options):
++        if settings.ROOT_URLCONF != "plataforma.urls_painel" or getattr(settings, "NEXA_PANEL_SMOKE", False):
++            raise CommandError("Use este comando somente no painel dedicado com PostgreSQL.")
++        slug = settings.NEXA_AFFILIATE_STORE_SLUG
++        user = get_user_model().objects.filter(
++            username=options["usuario"], is_superuser=True, is_staff=True, is_active=True,
++        ).first()
++        if not user:
++            raise CommandError("Crie primeiro o superusuário ativo com createsuperuser.")
++        vinculo = Loja.objects.filter(slug=slug).first()
++        if vinculo:
++            if vinculo.dono_id != user.pk or not vinculo.ativa:
++                raise CommandError("Já existe uma loja com outro responsável ou desativada. Nada alterado.")
++            self.stdout.write("O usuário já está vinculado à loja deste painel.")
++            return
++        if Loja.objects.filter(dono=user).exists():
++            raise CommandError("O usuário já está vinculado a outra loja. Nada alterado.")
++        Loja.objects.create(slug=slug, dono=user, nome="NexaStore", ativa=True)
++        self.stdout.write(self.style.SUCCESS("Loja deste painel vinculada ao superusuário."))
+diff --git a/afiliados/migrations/0001_initial.py b/afiliados/migrations/0001_initial.py
+new file mode 100644
+index 0000000..7db6e9a
+--- /dev/null
++++ b/afiliados/migrations/0001_initial.py
+@@ -0,0 +1,35 @@
++import django.db.models.deletion
++from django.db import migrations, models
++
++
++class Migration(migrations.Migration):
++
++    initial = True
++
++    dependencies = [
++        ('lojas', '0013_loja_cobranca_automatica_ativa_and_more'),
++    ]
++
++    operations = [
++        migrations.CreateModel(
++            name='OfertaAfiliada',
++            fields=[
++                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
++                ('titulo', models.CharField(max_length=150, verbose_name='título')),
++                ('descricao', models.TextField(blank=True, max_length=600, verbose_name='descrição')),
++                ('canal', models.CharField(choices=[('amazon', 'Amazon'), ('shopee', 'Shopee'), ('mercado_livre', 'Mercado Livre')], max_length=20)),
++                ('url', models.URLField(max_length=2000, verbose_name='link gerado no programa de afiliados')),
++                ('imagem', models.ImageField(blank=True, help_text='Envie imagem própria ou autorizada; PNG, JPEG ou WebP, até 5 MB.', upload_to='nexastore-afiliados/')),
++                ('status', models.CharField(choices=[('rascunho', 'Rascunho'), ('ativa', 'Ativa')], default='rascunho', max_length=12)),
++                ('destaque', models.BooleanField(default=False, verbose_name='em destaque')),
++                ('atualizado_em', models.DateTimeField(auto_now=True)),
++                ('loja', models.ForeignKey(editable=False, on_delete=django.db.models.deletion.CASCADE, to='lojas.loja')),
++            ],
++            options={
++                'verbose_name': 'oferta de afiliado',
++                'verbose_name_plural': 'ofertas de afiliados',
++                'ordering': ('-destaque', '-atualizado_em', '-pk'),
++                'indexes': [models.Index(fields=['loja', 'status'], name='afiliados_loja_status_idx')],
++            },
++        ),
++    ]
+diff --git a/afiliados/migrations/0002_arquivopainel.py b/afiliados/migrations/0002_arquivopainel.py
+new file mode 100644
+index 0000000..e814bc2
+--- /dev/null
++++ b/afiliados/migrations/0002_arquivopainel.py
+@@ -0,0 +1,18 @@
++from django.db import migrations, models
++
++
++class Migration(migrations.Migration):
++
++    dependencies = [
++        ('afiliados', '0001_initial'),
++    ]
++
++    operations = [
++        migrations.CreateModel(
++            name='ArquivoPainel',
++            fields=[
++                ('nome', models.CharField(max_length=100, primary_key=True, serialize=False)),
++                ('conteudo', models.BinaryField()),
++            ],
++        ),
++    ]
+diff --git a/afiliados/migrations/__init__.py b/afiliados/migrations/__init__.py
+new file mode 100644
+index 0000000..e69de29
+diff --git a/afiliados/models.py b/afiliados/models.py
+new file mode 100644
+index 0000000..e1bb05c
+--- /dev/null
++++ b/afiliados/models.py
+@@ -0,0 +1,68 @@
++from urllib.parse import urlsplit
++
++from django.core.exceptions import ValidationError
++from django.db import models
++
++
++class OfertaAfiliada(models.Model):
++    class Canal(models.TextChoices):
++        AMAZON = "amazon", "Amazon"
++        SHOPEE = "shopee", "Shopee"
++        MERCADO_LIVRE = "mercado_livre", "Mercado Livre"
++
++    class Status(models.TextChoices):
++        RASCUNHO = "rascunho", "Rascunho"
++        ATIVA = "ativa", "Ativa"
++
++    DOMINIOS = {
++        Canal.AMAZON: {"www.amazon.com.br", "amazon.com.br", "amzn.to"},
++        Canal.SHOPEE: {"shopee.com.br", "www.shopee.com.br", "s.shopee.com.br"},
++        Canal.MERCADO_LIVRE: {"mercadolivre.com.br", "www.mercadolivre.com.br",
++                              "produto.mercadolivre.com.br", "meli.la"},
++    }
++
++    loja = models.ForeignKey("lojas.Loja", editable=False, on_delete=models.CASCADE)
++    titulo = models.CharField("título", max_length=150)
++    descricao = models.TextField("descrição", max_length=600, blank=True)
++    canal = models.CharField(max_length=20, choices=Canal.choices)
++    url = models.URLField("link gerado no programa de afiliados", max_length=2000)
++    imagem = models.ImageField(
++        upload_to="nexastore-afiliados/", blank=True,
++        help_text="Envie imagem própria ou autorizada; PNG, JPEG ou WebP, até 5 MB.",
++    )
++    status = models.CharField(max_length=12, choices=Status.choices, default=Status.RASCUNHO)
++    destaque = models.BooleanField(default=False, verbose_name="em destaque")
++    atualizado_em = models.DateTimeField(auto_now=True)
++
++    class Meta:
++        verbose_name = "oferta de afiliado"
++        verbose_name_plural = "ofertas de afiliados"
++        ordering = ("-destaque", "-atualizado_em", "-pk")
++        indexes = [models.Index(fields=("loja", "status"), name="afiliados_loja_status_idx")]
++
++    def __str__(self):
++        return self.titulo
++
++    def clean(self):
++        super().clean()
++        try:
++            link = urlsplit(self.url)
++            valido = (
++                link.scheme == "https"
++                and link.hostname in self.DOMINIOS.get(self.canal, set())
++                and link.port is None
++                and link.username is None and link.password is None
++                and bool(link.path.lstrip("/"))
++                and all(ord(c) > 32 and ord(c) != 127 for c in self.url)
++                and "\\" not in self.url
++            )
++        except ValueError:
++            valido = False
++        if not valido:
++            raise ValidationError({"url": "Informe um link HTTPS de produto ou de afiliado do canal escolhido."})
++
++
++class ArquivoPainel(models.Model):
++    """Armazenamento opcional no PostgreSQL do painel dedicado."""
++    nome = models.CharField(primary_key=True, max_length=100)
++    conteudo = models.BinaryField(editable=False)
+diff --git a/afiliados/storage.py b/afiliados/storage.py
+new file mode 100644
+index 0000000..c62f35b
+--- /dev/null
++++ b/afiliados/storage.py
+@@ -0,0 +1,28 @@
++"""Imagens normalizadas e pequenas persistem no banco comercial dedicado."""
++from django.core.files.base import ContentFile
++from django.core.files.storage import Storage
++from django.urls import reverse
++
++
++class PainelDatabaseStorage(Storage):
++    def _open(self, name, mode="rb"):
++        from .models import ArquivoPainel
++        try:
++            return ContentFile(bytes(ArquivoPainel.objects.get(pk=name).conteudo), name=name)
++        except ArquivoPainel.DoesNotExist as exc:
++            raise FileNotFoundError(name) from exc
++
++    def _save(self, name, content):
++        from .models import ArquivoPainel
++        data = content.read(5 * 1024 * 1024 + 1)
++        if name.startswith("nexastore-afiliados/") and len(data) <= 5 * 1024 * 1024:
++            ArquivoPainel.objects.create(nome=name, conteudo=data)
++            return name
++        raise ValueError("Imagem não permitida pelo armazenamento do painel.")
++
++    def exists(self, name):
++        from .models import ArquivoPainel
++        return ArquivoPainel.objects.filter(pk=name).exists()
++
++    def url(self, name):
++        return reverse("imagem_painel", kwargs={"nome": name.removeprefix("nexastore-afiliados/")})
+diff --git a/afiliados/tests.py b/afiliados/tests.py
+new file mode 100644
+index 0000000..ae249db
+--- /dev/null
++++ b/afiliados/tests.py
+@@ -0,0 +1,150 @@
++from io import BytesIO
++from tempfile import TemporaryDirectory
++
++from django.contrib.auth import get_user_model
++from django.core.exceptions import ValidationError
++from django.core.files.uploadedfile import SimpleUploadedFile
++from django.test import Client, TestCase, override_settings
++from django.urls import resolve, reverse
++from PIL import Image
++
++from lojas.models import Loja
++
++from .models import OfertaAfiliada
++
++
++@override_settings(NEXA_AFFILIATE_STORE_SLUG="nexastore")
++class PainelAfiliadosTests(TestCase):
++    @classmethod
++    def setUpTestData(cls):
++        User = get_user_model()
++        cls.master = User.objects.create_superuser("test-admin", password="senha-de-teste")
++        cls.outro = User.objects.create_user("test-outro", is_staff=True)
++        cls.cliente = User.objects.create_user("test-cliente")
++        cls.loja = Loja.objects.create(nome="NexaStore", slug="nexastore", dono=cls.master)
++        cls.loja_alheia = Loja.objects.create(
++            nome="Outra loja", slug="outra", dono=cls.outro, dominio="outra.nexastoreofficial.com.br",
++        )
++        cls.rascunho = OfertaAfiliada.objects.create(
++            loja=cls.loja, titulo="Rascunho privado", canal="amazon",
++            url="https://www.amazon.com.br/dp/B074L9L5KZ?tag=exemplo-20",
++        )
++        cls.alheia = OfertaAfiliada.objects.create(
++            loja=cls.loja_alheia, titulo="Outro lojista", canal="shopee",
++            url="https://s.shopee.com.br/exemplo", status="ativa",
++        )
++
++    def test_admin_redireciona_anonimo_e_recusa_staff_comum(self):
++        entrada = reverse("custom_admin:afiliados_ofertaafiliada_add")
++        self.assertEqual(self.client.get(entrada).status_code, 302)
++        self.client.force_login(self.cliente)
++        self.assertEqual(self.client.get(entrada).status_code, 302)
++        self.client.force_login(self.outro)
++        self.assertEqual(self.client.get(entrada).status_code, 403)
++
++    def test_master_cadastra_edita_e_ve_so_sua_loja(self):
++        self.client.force_login(self.master)
++        entrada = reverse("custom_admin:afiliados_ofertaafiliada_add")
++        self.assertEqual(self.client.get(entrada).status_code, 200)
++        response = self.client.post(entrada, {
++            "titulo": "Fone teste", "descricao": "Descrição pública", "canal": "shopee",
++            "url": "https://s.shopee.com.br/exemplo", "status": "ativa", "destaque": "on",
++            "loja": self.loja_alheia.pk,
++        })
++        self.assertEqual(response.status_code, 302, getattr(response, "context", None))
++        oferta = OfertaAfiliada.objects.get(titulo="Fone teste")
++        self.assertEqual(oferta.loja_id, self.loja.pk)
++        urls = lambda pk: reverse("custom_admin:afiliados_ofertaafiliada_change", args=[pk])
++        self.assertEqual(self.client.get(urls(oferta.pk)).status_code, 200)
++        self.assertEqual(self.client.get(urls(self.alheia.pk)).status_code, 302)
++        response = self.client.post(urls(oferta.pk), {
++            "titulo": "Fone revisado", "canal": "mercado_livre", "url": "https://meli.la/teste",
++            "status": "rascunho",
++        })
++        self.assertEqual(response.status_code, 302)
++        oferta.refresh_from_db()
++        self.assertEqual((oferta.titulo, oferta.status), ("Fone revisado", "rascunho"))
++
++    def test_mostra_so_ativas_da_loja_configurada_e_nao_expoe_dados_privados(self):
++        oferta = OfertaAfiliada.objects.create(
++            loja=self.loja, status="ativa", titulo="Publicado", canal="mercado_livre",
++            url="https://meli.la/teste", descricao="Uma descrição", destaque=True,
++        )
++        url = reverse("catalogo_afiliado")
++        resp = self.client.get(url)
++        self.assertEqual(resp.status_code, 200)
++        self.assertEqual(resp["Cache-Control"], "no-store")
++        self.assertEqual(resp.json(), {"ofertas": [{
++            "id": oferta.pk, "titulo": "Publicado", "descricao": "Uma descrição",
++            "canal": "Mercado Livre", "url": "https://meli.la/teste",
++            "imagem": None, "destaque": True,
++        }]})
++        self.assertEqual(self.client.post(url, {}).status_code, 405)
++        self.assertEqual(self.client.head(url).status_code, 200)
++        oferta.status = "rascunho"
++        oferta.save(update_fields=["status"])
++        self.assertEqual(self.client.get(url).json(), {"ofertas": []})
++
++    @override_settings(ALLOWED_HOSTS=["testserver", "outra.nexastoreofficial.com.br"])
++    def test_sem_feed_em_dominio_de_outro_lojista(self):
++        response = self.client.get(reverse("catalogo_afiliado"), HTTP_HOST=self.loja_alheia.dominio)
++        self.assertEqual(response.status_code, 404)
++
++    @override_settings(NEXA_AFFILIATE_STORE_SLUG="")
++    def test_desativado_sem_configuracao(self):
++        self.assertEqual(self.client.get(reverse("catalogo_afiliado")).status_code, 404)
++        self.client.force_login(self.master)
++        self.assertEqual(self.client.get(reverse("custom_admin:afiliados_ofertaafiliada_add")).status_code, 403)
++
++    def test_urls_bloqueiam_outros_dominios_e_protocolos(self):
++        for link in (
++            "http://s.shopee.com.br/teste",
++            "https://s.shopee.com.br.evil.example/teste",
++            "https://evil.example@s.shopee.com.br/teste",
++            "https://s.shopee.com.br:8080/teste",
++            "https://meli.la/teste",
++            "javascript:alert(1)",
++            "https://s.shopee.com.br/",
++        ):
++            with self.subTest(link=link), self.assertRaises(ValidationError):
++                OfertaAfiliada(loja=self.loja, titulo="Teste", canal="shopee", url=link).full_clean()
++        for canal, link in (
++            ("shopee", "https://s.shopee.com.br/teste"),
++            ("amazon", "https://www.amazon.com.br/dp/B074L9L5KZ?tag=exemplo-20"),
++            ("mercado_livre", "https://produto.mercadolivre.com.br/MLB-123"),
++        ):
++            OfertaAfiliada(loja=self.loja, titulo="Teste", canal=canal, url=link).full_clean()
++
++    def test_preview_local_compartilha_origem_do_feed_sem_alterar_raiz(self):
++        url_preview = reverse("vitrine_preview")
++        self.assertEqual(resolve("/").url_name, "root_view")
++        resp = self.client.get(url_preview)
++        self.assertEqual(resp.status_code, 200)
++        self.assertIn(b"NexaStore", b"".join(resp.streaming_content))
++        self.assertEqual(self.client.get(reverse("catalogo_afiliado")).json(), {"ofertas": []})
++
++    def test_upload_integra_admin_e_feed(self):
++        self.client.force_login(self.master)
++        png = BytesIO()
++        Image.new("RGB", (20, 20), "blue").save(png, format="PNG")
++        with TemporaryDirectory() as media, override_settings(MEDIA_ROOT=media):
++            dados = {
++                "titulo": "Foto própria", "canal": "shopee",
++                "status": "ativa", "url": "https://s.shopee.com.br/teste",
++            }
++            entrada = reverse("custom_admin:afiliados_ofertaafiliada_add")
++            resposta = self.client.post(entrada, {
++                **dados, "imagem": SimpleUploadedFile("foto.png", png.getvalue(), "image/png"),
++            })
++            self.assertEqual(resposta.status_code, 302, getattr(resposta, "context", None))
++            oferta = OfertaAfiliada.objects.get(titulo="Foto própria")
++            self.assertTrue(oferta.imagem.name.endswith(".webp"))
++            with oferta.imagem.open("rb") as arquivo, Image.open(arquivo) as visual:
++                self.assertEqual(visual.format, "WEBP")
++            dados_publicos = Client().get(reverse("catalogo_afiliado")).json()["ofertas"]
++            self.assertTrue(dados_publicos[0]["imagem"].startswith("http://testserver/media/nexastore-afiliados/"))
++            resposta = self.client.post(entrada, {
++                **dados, "imagem": SimpleUploadedFile("script.png", b"not an image", "image/png"),
++            })
++            self.assertEqual(resposta.status_code, 200)
++            self.assertIn("imagem", resposta.context["adminform"].form.errors)
+diff --git a/afiliados/tests_painel.py b/afiliados/tests_painel.py
+new file mode 100644
+index 0000000..1aebec5
+--- /dev/null
++++ b/afiliados/tests_painel.py
+@@ -0,0 +1,62 @@
++from io import BytesIO
++from pathlib import Path
++
++from django.conf import settings
++from django.contrib.auth import get_user_model
++from django.core.files.uploadedfile import SimpleUploadedFile
++from django.test import Client, TestCase, override_settings
++from django.urls import reverse
++from PIL import Image
++
++from lojas.models import Loja
++
++from .models import ArquivoPainel, OfertaAfiliada
++
++
++@override_settings(
++    ROOT_URLCONF="plataforma.urls_painel",
++    NEXA_AFFILIATE_STORE_SLUG="nexastore",
++    PANEL_STOREFRONT_DIR=Path(settings.BASE_DIR) / "vitrine-publica",
++    STORAGES={
++        "default": {"BACKEND": "afiliados.storage.PainelDatabaseStorage"},
++        "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
++    },
++)
++class PainelDedicadoTests(TestCase):
++    def test_rotas_excluem_engenharia_pedidos_e_pagamento(self):
++        for rota in ("/", "/catalogo.html", "/api/vitrine/ofertas/"):
++            self.assertEqual(self.client.get(rota).status_code, 200, rota)
++        for rota in ("/checkout/", "/painel/", "/webhooks/mercadopago/", "/login/"):
++            self.assertEqual(self.client.get(rota).status_code, 404, rota)
++        self.assertEqual(self.client.get("/admin/").status_code, 302)
++        user = get_user_model().objects.create_superuser("teste-rotas", password="exemplo-somente-testes")
++        self.client.force_login(user)
++        for rota in ("/admin/auth/user/", "/admin/lojas/"):
++            self.assertEqual(self.client.get(rota).status_code, 404, rota)
++
++    def test_foto_do_rascunho_privada_e_persistente_no_banco(self):
++        user = get_user_model().objects.create_superuser("master-teste", password="exemplo-somente-testes")
++        Loja.objects.create(nome="NexaStore", slug="nexastore", dono=user)
++        self.client.force_login(user)
++        form = reverse("painel_afiliados:afiliados_ofertaafiliada_add")
++        png = BytesIO()
++        Image.new("RGB", (10, 10), "green").save(png, "PNG")
++        data = {"titulo": "Mouse de teste", "canal": "shopee", "url": "https://s.shopee.com.br/teste", "status": "rascunho"}
++        self.assertEqual(self.client.post(form, {
++            **data, "imagem": SimpleUploadedFile("foto.png", png.getvalue(), "image/png"),
++        }).status_code, 302)
++        oferta = OfertaAfiliada.objects.get()
++        self.assertEqual(ArquivoPainel.objects.count(), 1)
++        visitante = Client()
++        self.assertEqual(visitante.get(oferta.imagem.url).status_code, 404)
++        self.assertEqual(self.client.get(oferta.imagem.url).status_code, 200)
++        self.assertEqual(visitante.get("/api/vitrine/ofertas/").json(), {"ofertas": []})
++        editar = reverse("painel_afiliados:afiliados_ofertaafiliada_change", args=[oferta.pk])
++        self.assertEqual(self.client.post(editar, {**data, "status": "ativa"}).status_code, 302)
++        imagem = visitante.get(oferta.imagem.url)
++        self.assertEqual(imagem.status_code, 200)
++        self.assertEqual(imagem["Content-Type"], "image/webp")
++        self.assertEqual(visitante.get("/api/vitrine/ofertas/").json()["ofertas"][0]["imagem"],
++                         "http://testserver" + oferta.imagem.url)
++        self.assertEqual(self.client.post(editar, data).status_code, 302)
++        self.assertEqual(visitante.get(oferta.imagem.url).status_code, 404)
+diff --git a/afiliados/views.py b/afiliados/views.py
+new file mode 100644
+index 0000000..9130689
+--- /dev/null
++++ b/afiliados/views.py
+@@ -0,0 +1,30 @@
++from django.conf import settings
++from django.http import Http404, JsonResponse
++from django.views.decorators.http import require_safe
++
++from .models import OfertaAfiliada
++
++
++@require_safe
++def catalogo_afiliado(request):
++    slug = settings.NEXA_AFFILIATE_STORE_SLUG
++    loja_do_host = getattr(request, "loja", None)
++    if not slug or (loja_do_host is not None and loja_do_host.slug != slug):
++        raise Http404
++    ofertas = OfertaAfiliada.objects.filter(
++        loja__slug=slug, loja__ativa=True, status=OfertaAfiliada.Status.ATIVA,
++    )
++    dados = []
++    for oferta in ofertas:
++        dados.append({
++            "id": oferta.pk,
++            "titulo": oferta.titulo,
++            "descricao": oferta.descricao,
++            "canal": oferta.get_canal_display(),
++            "url": oferta.url,
++            "imagem": request.build_absolute_uri(oferta.imagem.url) if oferta.imagem else None,
++            "destaque": oferta.destaque,
++        })
++    response = JsonResponse({"ofertas": dados}, json_dumps_params={"ensure_ascii": False})
++    response["Cache-Control"] = "no-store"
++    return response
+diff --git a/plataforma/settings.py b/plataforma/settings.py
+index 2b9a10e..33a1db2 100644
+--- a/plataforma/settings.py
++++ b/plataforma/settings.py
+@@ -31,6 +31,7 @@ CSRF_TRUSTED_ORIGINS = [
+ ]
+ 
+ NEXA_CHECKOUT_DEMO = False
++NEXA_AFFILIATE_STORE_SLUG = os.environ.get("NEXA_AFFILIATE_STORE_SLUG", "").strip()
+ 
+ SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+ 
+@@ -77,6 +78,7 @@ INSTALLED_APPS = [
+ 
+     "produtos",
+     "lojas",
++    "afiliados",
+ ]
+ 
+ # =========================================
+diff --git a/plataforma/settings_afiliados_teste.py b/plataforma/settings_afiliados_teste.py
+new file mode 100644
+index 0000000..dcc2aa0
+--- /dev/null
++++ b/plataforma/settings_afiliados_teste.py
+@@ -0,0 +1,35 @@
++"""Isola testes de afiliados dos bancos e storages usados em produção."""
++from os import getenv
++from pathlib import Path
++
++from django.core.exceptions import ImproperlyConfigured
++
++from .settings import *  # noqa: F403
++
++def temp_path(var, default):
++    raw = getenv(var)
++    if not raw:
++        return default
++    path = Path(raw).resolve()
++    if Path("/tmp") not in path.parents:
++        raise ImproperlyConfigured(f"{var} deve ficar dentro de /tmp.")
++    return path
++
++
++DATABASES = {"default": {
++    "ENGINE": "django.db.backends.sqlite3",
++    "NAME": temp_path("NEXA_TEST_DB", ":memory:"),
++}}
++STORAGES = {
++    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
++    "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
++}
++ALLOWED_HOSTS = ["testserver", "localhost"]
++PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
++SECURE_SSL_REDIRECT = False
++EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
++
++ROOT_URLCONF = "plataforma.urls_afiliados_teste"
++MEDIA_ROOT = temp_path("NEXA_TEST_MEDIA", Path("/tmp/nexastore-afiliados-preview-media"))
++NEXA_TEST_STOREFRONT_DIR = Path(getenv("NEXA_TEST_STOREFRONT_DIR", BASE_DIR / "vitrine-publica")).resolve()  # noqa: F405
++ALLOWED_HOSTS += ["127.0.0.1"]
+diff --git a/plataforma/settings_painel.py b/plataforma/settings_painel.py
+new file mode 100644
+index 0000000..f94321a
+--- /dev/null
++++ b/plataforma/settings_painel.py
+@@ -0,0 +1,87 @@
++"""Serviço Django dedicado à vitrine afiliada (não inclui checkout)."""
++import os
++from pathlib import Path
++from urllib.parse import urlsplit
++
++import dj_database_url
++from django.core.exceptions import ImproperlyConfigured
++
++BASE_DIR = Path(__file__).resolve().parent.parent
++SECRET_KEY = os.environ.get("SECRET_KEY", "")
++PLATFORM_BASE_URL = os.environ.get("NEXA_PANEL_ORIGIN", "").rstrip("/")
++NEXA_AFFILIATE_STORE_SLUG = os.environ.get("NEXA_AFFILIATE_STORE_SLUG", "").strip()
++DATABASE_URL = os.environ.get("DATABASE_URL", "").strip()
++NEXA_PANEL_SMOKE = os.environ.get("NEXA_PANEL_SMOKE") == "1"
++origin = urlsplit(PLATFORM_BASE_URL)
++if len(SECRET_KEY) < 50 or not NEXA_AFFILIATE_STORE_SLUG:
++    raise ImproperlyConfigured("Configure SECRET_KEY própria (50+ caracteres) e NEXA_AFFILIATE_STORE_SLUG.")
++if (origin.scheme != "https" or not origin.hostname or origin.netloc != origin.hostname
++        or origin.path or origin.query or origin.fragment or origin.hostname.removeprefix("www.") == "nexastoreofficial.com.br"):
++    raise ImproperlyConfigured("NEXA_PANEL_ORIGIN deve ser a origem HTTPS exclusiva para a loja.")
++if (origin.hostname in {"nexastore-loja.onrender.com", "nexastore-xw5y.onrender.com"}
++        or origin.hostname.startswith("nexastore-homologacao")):
++    raise ImproperlyConfigured("Não use as origens dos serviços Nexa existentes.")
++if NEXA_PANEL_SMOKE and (
++    not origin.hostname.startswith("nexastore-painel-smoke") or not origin.hostname.endswith(".onrender.com")
++):
++    raise ImproperlyConfigured("Prévia sem gravação exige hostname exclusivo nexastore-painel-smoke*.onrender.com.")
++if not NEXA_PANEL_SMOKE and not DATABASE_URL.startswith(("postgres://", "postgresql://")):
++    raise ImproperlyConfigured("DATABASE_URL precisa apontar para PostgreSQL comercial dedicado.")
++
++DEBUG = False
++ALLOWED_HOSTS = [origin.hostname]
++CSRF_TRUSTED_ORIGINS = [PLATFORM_BASE_URL]
++SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
++SECURE_SSL_REDIRECT = True
++SESSION_COOKIE_SECURE = True
++SESSION_COOKIE_NAME = "nexastore_afiliados_session"
++SESSION_COOKIE_AGE = 1800
++CSRF_COOKIE_SECURE = True
++CSRF_COOKIE_NAME = "nexastore_afiliados_csrf"
++SECURE_HSTS_SECONDS = 3600
++X_FRAME_OPTIONS = "DENY"
++SECURE_REFERRER_POLICY = "strict-origin-when-cross-origin"
++
++DATABASES = {"default": (
++    {"ENGINE": "django.db.backends.sqlite3", "NAME": ":memory:"} if NEXA_PANEL_SMOKE
++    else dj_database_url.parse(DATABASE_URL, conn_max_age=60, conn_health_checks=True)
++)}
++INSTALLED_APPS = [
++    "django.contrib.admin.apps.SimpleAdminConfig", "django.contrib.auth",
++    "django.contrib.contenttypes", "django.contrib.sessions", "django.contrib.messages",
++    "django.contrib.staticfiles", "lojas", "afiliados",
++]
++MIDDLEWARE = [
++    "django.middleware.security.SecurityMiddleware",
++    "whitenoise.middleware.WhiteNoiseMiddleware",
++    "django.contrib.sessions.middleware.SessionMiddleware",
++    "django.middleware.common.CommonMiddleware",
++    "django.middleware.csrf.CsrfViewMiddleware",
++    "django.contrib.auth.middleware.AuthenticationMiddleware",
++    "django.contrib.messages.middleware.MessageMiddleware",
++    "django.middleware.clickjacking.XFrameOptionsMiddleware",
++]
++ROOT_URLCONF = "plataforma.urls_painel"
++TEMPLATES = [{"BACKEND": "django.template.backends.django.DjangoTemplates", "APP_DIRS": True,
++              "OPTIONS": {"context_processors": [
++                  "django.template.context_processors.request",
++                  "django.contrib.auth.context_processors.auth",
++                  "django.contrib.messages.context_processors.messages",
++              ]}}]
++AUTH_PASSWORD_VALIDATORS = [
++    {"NAME": f"django.contrib.auth.password_validation.{n}"} for n in (
++        "UserAttributeSimilarityValidator", "MinimumLengthValidator",
++        "CommonPasswordValidator", "NumericPasswordValidator",
++    )
++]
++LANGUAGE_CODE = "pt-br"
++TIME_ZONE = "America/Sao_Paulo"
++USE_TZ = True
++STATIC_URL = "/static/"
++STATIC_ROOT = BASE_DIR / "staticfiles"
++PANEL_STOREFRONT_DIR = BASE_DIR / "vitrine-publica"
++STORAGES = {
++    "default": {"BACKEND": "afiliados.storage.PainelDatabaseStorage"},
++    "staticfiles": {"BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"},
++}
++DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+diff --git a/plataforma/urls.py b/plataforma/urls.py
+index b814c37..ea1f513 100644
+--- a/plataforma/urls.py
++++ b/plataforma/urls.py
+@@ -1,3 +1,4 @@
++from afiliados.views import catalogo_afiliado
+ from django.contrib import admin
+ from django.urls import path
+ from django.conf import settings
+@@ -90,6 +91,7 @@ from lojas.views import (
+ from plataforma.demo_checkout import simular_compra
+ 
+ urlpatterns = [
++    path("api/vitrine/ofertas/", catalogo_afiliado, name="catalogo_afiliado"),
+     path("simular-compra/", simular_compra, name="simular_compra"),
+ 
+     # PÚBLICO
+diff --git a/plataforma/urls_afiliados_teste.py b/plataforma/urls_afiliados_teste.py
+new file mode 100644
+index 0000000..282ff21
+--- /dev/null
++++ b/plataforma/urls_afiliados_teste.py
+@@ -0,0 +1,23 @@
++"""Rota local, nunca instalada no URLConf de produção."""
++from django.conf import settings
++from django.urls import path
++from django.views.static import serve
++
++from .urls import urlpatterns as plataforma_urls
++
++
++def vitrine_preview(request, arquivo="index.html"):
++    return serve(request, arquivo, document_root=settings.NEXA_TEST_STOREFRONT_DIR)
++
++
++def midia_preview(request, arquivo):
++    return serve(request, arquivo, document_root=settings.MEDIA_ROOT)
++
++
++urlpatterns = [
++    path("vitrine-preview/", vitrine_preview, name="vitrine_preview"),
++    path("vitrine-preview/<path:arquivo>", vitrine_preview),
++    path("media/nexastore-afiliados/<path:arquivo>", lambda request, arquivo:
++         midia_preview(request, f"nexastore-afiliados/{arquivo}")),
++    *plataforma_urls,
++]
+diff --git a/plataforma/urls_painel.py b/plataforma/urls_painel.py
+new file mode 100644
+index 0000000..5b5d1ee
+--- /dev/null
++++ b/plataforma/urls_painel.py
+@@ -0,0 +1,82 @@
++"""Somente vitrine, catálogo publicado, mídias afiliadas e admin privado."""
++from pathlib import Path
++
++from django.conf import settings
++from django.contrib.admin import AdminSite
++from django.http import FileResponse, Http404, HttpResponse, JsonResponse
++from django.urls import path, re_path
++from django.views.decorators.http import require_safe
++
++from afiliados.admin import OfertaAfiliadaAdmin
++from afiliados.models import ArquivoPainel, OfertaAfiliada
++from afiliados.views import catalogo_afiliado
++
++
++class PainelSite(AdminSite):
++    site_header = "NexaStore | Gestão da vitrine"
++    site_title = "Painel NexaStore"
++    index_title = "Ofertas e destaques"
++
++    def has_permission(self, request):
++        return super().has_permission(request) and request.user.is_superuser
++
++
++painel = PainelSite(name="painel_afiliados")
++painel.register(OfertaAfiliada, OfertaAfiliadaAdmin)
++
++TIPOS_ESTATICOS = {
++    ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8",
++    ".js": "text/javascript; charset=utf-8", ".webp": "image/webp",
++    ".png": "image/png", ".jpg": "image/jpeg", ".svg": "image/svg+xml",
++}
++
++
++@require_safe
++def vitrine(request, arquivo="index.html"):
++    base = Path(settings.PANEL_STOREFRONT_DIR).resolve()
++    alvo = (base / arquivo).resolve()
++    mime = TIPOS_ESTATICOS.get(alvo.suffix)
++    if not mime or base not in alvo.parents or not alvo.is_file():
++        raise Http404
++    resposta = FileResponse(alvo.open("rb"), content_type=mime)
++    resposta["Cache-Control"] = "no-cache"
++    return resposta
++
++
++@require_safe
++def imagem_painel(request, nome):
++    chave = f"nexastore-afiliados/{nome}"
++    ofertas = OfertaAfiliada.objects.filter(
++        loja__slug=settings.NEXA_AFFILIATE_STORE_SLUG, loja__ativa=True, imagem=chave,
++    )
++    if not painel.has_permission(request):
++        ofertas = ofertas.filter(status=OfertaAfiliada.Status.ATIVA)
++    if not ofertas.exists():
++        raise Http404
++    try:
++        arquivo = ArquivoPainel.objects.get(pk=chave)
++    except ArquivoPainel.DoesNotExist as exc:
++        raise Http404 from exc
++    resposta = HttpResponse(bytes(arquivo.conteudo), content_type="image/webp")
++    resposta["Cache-Control"] = "private, no-store"
++    return resposta
++
++
++@require_safe
++def catalogo_smoke(request):
++    resposta = JsonResponse({"ofertas": []})
++    resposta["Cache-Control"] = "no-store"
++    return resposta
++
++
++urlpatterns = [
++    path("", vitrine, name="vitrine"),
++    path("api/vitrine/ofertas/", catalogo_smoke if getattr(settings, "NEXA_PANEL_SMOKE", False) else catalogo_afiliado,
++         name="catalogo_afiliado"),
++    re_path(r"^(?P<arquivo>(?:img/|artes/)?[A-Za-z0-9_-]+\.(?:html|css|js|webp|png|jpg|svg))$", vitrine),
++]
++if not getattr(settings, "NEXA_PANEL_SMOKE", False):
++    urlpatterns += [
++        re_path(r"^media/nexastore-afiliados/(?P<nome>[a-f0-9]{32}\.webp)$", imagem_painel, name="imagem_painel"),
++        path("admin/", painel.urls),
++    ]
