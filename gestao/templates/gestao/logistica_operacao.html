@@ -1,0 +1,176 @@
+{% extends 'gestao/base.html' %}
+{% load static %}
+{% block title %}Logística e estoque | Nexa Gestão{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{% static 'gestao/logistica_operacao.css' %}">
+<section id="nexa-logistica-workspace" aria-label="Logística e estoque">
+<div class="logistica-contexto">
+  <a href="{% url 'gestao_ferramentas' %}">‹ Laboratório de Qualidade</a>
+  <small>Dados processados neste navegador</small>
+</div>
+<div class="wrap work-layout">
+<aside class="work-side"><span class="side-title" aria-hidden="true">Operação</span><nav class="module-nav" aria-label="Operações de logística">
+<a href="#diagnostico" id="nav-conciliacao" aria-current="page"><svg aria-hidden="true" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h12M3 9h12M3 14h8"/><path d="m12 13 2 2 3-4"/></svg>Conciliação</a>
+<a href="#nota" id="nav-nota"><svg aria-hidden="true" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"><path d="M5 2.5h6l3 3V16H5zM11 2.5V6h3M7.5 10h4M9.5 8v4"/></svg>Dar entrada em nota</a>
+<a href="#devolucao" id="nav-devolucao"><svg aria-hidden="true" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"><path d="m7 4-4 4 4 4M3 8h8a4 4 0 0 1 0 8H9"/></svg>Registrar devolução</a>
+<a href="#kardex" id="nav-kardex"><svg aria-hidden="true" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3.5h12v11H3zM3 7.5h12M7.5 7.5v7"/></svg>Kardex</a>
+<a href="#copia" id="nav-copia"><svg aria-hidden="true" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5h8v11H7zM11 5V2H3v11h4"/></svg>Cópia de trabalho</a>
+</nav><p class="work-status" id="modo-local">Dados fictícios · sessão local</p></aside>
+<div class="work-main">
+<div id="conciliacao-view">
+<section class="title" aria-labelledby="titulo">
+<h1 id="titulo">Conciliação de estoque</h1>
+<p>Compare o saldo do sistema com a contagem física por SKU.</p>
+</section>
+<section class="report" id="diagnostico" aria-labelledby="titulo-relatorio">
+<div class="bar" role="group" aria-label="Ações da conferência">
+<input class="sr-only" type="file" accept=".csv,text/csv" id="csv-arquivo">
+<label class="btn primary" for="csv-arquivo">Importar CSV</label>
+<button class="btn" id="csv-modelo" type="button">Baixar modelo</button>
+<button class="btn" id="csv-exemplo" type="button">Ver exemplo</button>
+<button class="btn" id="csv-exportar" type="button" hidden>Exportar resultado</button>
+<button class="btn" id="csv-limpar" type="button" hidden>Limpar dados</button>
+</div>
+<div class="report-head"><h2 id="titulo-relatorio">Relatório de conferência</h2><small id="csv-origem">Exemplo fictício</small></div>
+<p id="csv-msg" role="status" aria-live="polite"></p>
+<dl class="summary" id="csv-resumo" aria-label="Totais da conferência">
+<div><dt>SKUs divergentes</dt><dd id="total-divergentes">2 de 3</dd></div>
+<div><dt>Faltas</dt><dd id="total-faltas" class="shortage">8</dd></div>
+<div><dt>Sobras</dt><dd id="total-sobras" class="surplus">5</dd></div>
+</dl>
+<div class="table-frame" id="csv-result" tabindex="0" aria-label="Resultado por SKU">
+<table>
+<caption class="sr-only">Saldos por SKU; diferença igual ao físico menos o saldo do sistema</caption>
+<thead><tr><th scope="col">SKU</th><th scope="col">Sistema</th><th scope="col">Físico</th><th scope="col">Diferença</th></tr></thead>
+<tbody id="csv-tabela">
+<tr><th scope="row">CAIXA-01</th><td>100</td><td>92</td><td class="difference shortage">−8</td></tr>
+<tr><th scope="row">ETIQUETA-02</th><td>40</td><td>45</td><td class="difference surplus">+5</td></tr>
+<tr><th scope="row">LACRE-03</th><td>58</td><td>58</td><td class="difference">0</td></tr>
+</tbody></table>
+</div>
+<div id="saldo-local" class="local-stock" hidden></div>
+<p id="csv-vazio" hidden>Nenhum SKU para conferir. Importe um CSV ou abra o exemplo.</p>
+<noscript><p>Ative o JavaScript para importar, calcular ou exportar.</p></noscript>
+</section>
+<div class="lower" id="solucoes">
+<details class="lg-simulator">
+<summary>Calcular sem planilha</summary>
+<div class="fields">
+<div><label for="sim-sistema">Sistema</label><input id="sim-sistema" type="number" min="0" max="999999" step="1" required value="100"></div>
+<div><label for="sim-fisico">Contagem física</label><input id="sim-fisico" type="number" min="0" max="999999" step="1" required value="92"></div>
+</div>
+<button class="btn" id="sim-calcular" type="button">Calcular diferença</button>
+<output id="sim-resultado" for="sim-sistema sim-fisico" aria-live="polite"></output>
+</details>
+<details>
+<summary>Ajuda: como conferir</summary>
+<p>Importe as colunas <code>sku</code>, <code>sistema</code> e <code>fisico</code> na mesma unidade. Limite: 1.000 itens ou 256 KB. O arquivo não sai do navegador.</p>
+<p>Diferença = físico − sistema. Faltas e sobras não se compensam. Antes de ajustar, confira o horário de corte e os registros de movimentação; o saldo não revela a causa.</p>
+<p><strong>5S:</strong> padronize endereços e identificação. <strong>FMEA:</strong> priorize falhas recorrentes pelo risco. <a href="{% url 'gestao_ferramentas' %}">Abrir Diagnóstico 5S</a> · <a href="{% url 'gestao_fmea' %}">Abrir FMEA</a>.</p>
+</details>
+</div>
+</div>
+<section id="kardex" aria-labelledby="kardex-titulo" hidden>
+<section class="title"><h1 id="kardex-titulo">Kardex de estoque</h1><p>Confira entradas e saídas por período, SKU e documento.</p></section>
+<section class="report" aria-labelledby="kardex-relatorio">
+<div class="bar" role="group" aria-label="Ações do Kardex">
+<input type="file" class="sr-only" accept=".csv,text/csv" id="kardex-arquivo">
+<label class="btn primary" for="kardex-arquivo">Importar movimentos</label>
+<button class="btn" type="button" id="kardex-modelo">Baixar modelo</button>
+<button class="btn" type="button" id="kardex-exportar">Exportar Kardex</button>
+<button class="btn" type="button" id="kardex-exemplo">Ver exemplo</button>
+</div>
+<form id="kardex-filtros" class="k-filters">
+<div><label for="kardex-de">De</label><input id="kardex-de" type="date"></div>
+<div><label for="kardex-ate">Até</label><input id="kardex-ate" type="date"></div>
+<div><label for="kardex-sku">SKU</label><select id="kardex-sku"><option value="">Todos os SKUs</option></select></div>
+<button class="btn" type="submit">Filtrar</button>
+</form>
+<div class="report-head"><h2 id="kardex-relatorio">Movimentações</h2><small id="kardex-origem">Exemplo fictício</small></div>
+<p class="k-status" id="kardex-status" role="status" aria-live="polite"></p>
+<div id="kardex-totais" class="k-totals"></div>
+<p id="kardex-saldo" class="k-status"></p>
+<div class="table-frame" tabindex="0" aria-label="Movimentos por data">
+<table class="k-table">
+<caption class="sr-only">Movimentos com data, SKU, quantidade, situação e documento</caption>
+<thead><tr><th scope="col">Data</th><th scope="col">SKU</th><th scope="col">Movimento</th><th scope="col">Qtd.</th><th scope="col">Situação</th><th scope="col">Referência / origem</th></tr></thead>
+<tbody id="kardex-tabela"></tbody>
+</table>
+</div>
+</section>
+<div class="lower"><details><summary>Ajuda: como preparar o arquivo</summary>
+<p>Use o modelo e um ID único por movimento. Tipos: <code>entrada</code>, <code>saida</code>, <code>devolucao_entrada</code>, <code>devolucao_saida</code> e <code>saldo_inicial</code>. Situações: <code>registrado</code>, <code>pendente</code> e <code>cancelado</code>.</p>
+<p>Devolução de cliente é entrada; devolução a fornecedor é saída. Os totais incluem cada devolução apenas no seu lado. Pendências e cancelamentos aparecem na lista sem afetar os totais.</p>
+<p>O saldo inicial informado deve representar a abertura do dia, sem incluir movimentos daquele dia. Use a mesma referência documental no CSV e no lançamento local para detectar duplicidades. Para ver saldo calculado, selecione um SKU. O cálculo depende de o CSV incluir todos os movimentos desde essa base.</p>
+<p>Sem integração com ERP. A lista combina o CSV importado e os lançamentos desta sessão. Nenhum arquivo é enviado. Até 1.000 linhas e 256 KB. Exportar Kardex gera um relatório de consulta; para restaurar lançamentos, use Cópia de trabalho.</p>
+</details></div>
+</section>
+<section id="nota" hidden aria-labelledby="nota-titulo">
+<section class="title"><h1 id="nota-titulo">Dar entrada em nota</h1><p>Confira todos os itens do documento antes de registrar o recebimento.</p></section>
+<form class="report op-form" id="nota-form" autocomplete="off">
+<p><label for="nota-doc">Chave da NF-e ou identificação da nota</label><input id="nota-doc" required maxlength="100" aria-describedby="nota-help"><small id="nota-help">Chave com 44 dígitos ou emitente, série e número separados por /. Ex.: DEMO/1/101.</small></p>
+<p><label for="nota-data">Data do recebimento</label><input id="nota-data" type="date" required></p>
+<fieldset><legend>Itens recebidos</legend><div id="nota-itens"></div><button type="button" id="nota-add" class="btn">Adicionar item</button></fieldset>
+<p class="op-files"><label for="nota-anexos">Documentos anexos <small>(opcional)</small></label>
+<input id="nota-anexos" type="file" multiple accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" aria-describedby="nota-anexos-help">
+<small id="nota-anexos-help">Até 2 PDFs, JPGs ou PNGs de 2 MB cada; 6 MB por sessão. Vincule cada anexo ao item ou ao documento na revisão. Os arquivos entram na cópia de trabalho.</small></p>
+<div class="op-actions"><button class="btn primary" type="submit">Revisar entrada</button></div>
+<p id="nota-msg" class="op-msg" role="status"></p>
+</form>
+</section>
+<section id="devolucao" hidden aria-labelledby="devolucao-titulo">
+<section class="title"><h1 id="devolucao-titulo">Registrar devolução</h1><p>Informe a saída original e se houve retorno físico ao estoque.</p></section>
+<form class="report op-form" id="devolucao-form" autocomplete="off">
+<div class="op-pair"><p><label for="devolucao-doc">Documento da devolução</label><input id="devolucao-doc" required maxlength="100" aria-describedby="devolucao-help"><small id="devolucao-help">Chave de NF-e ou identificação única. Ex.: DEV-101.</small></p>
+<p><label for="devolucao-original">Referência da nota ou saída original</label><input id="devolucao-original" required maxlength="120"></p></div>
+<div class="op-pair"><p><label for="devolucao-data">Data da devolução</label><input id="devolucao-data" type="date" required></p>
+<p><label for="devolucao-tipo">Efeito no estoque</label><select id="devolucao-tipo" required><option value="">Selecione</option><option value="reentrada">Retorno físico: acrescentar ao saldo local</option><option value="inversao">Inversão ou correção: apenas registrar</option><option value="ja_refletido">Já entrou no saldo: apenas registrar</option></select></p></div>
+<p><label for="devolucao-motivo">Motivo da devolução</label><input id="devolucao-motivo" required maxlength="250" placeholder="Ex.: cliente recusou a entrega"></p>
+<fieldset><legend>Itens da devolução</legend><div id="devolucao-itens"></div><button type="button" id="devolucao-add" class="btn">Adicionar item</button></fieldset>
+<p class="op-files"><label for="devolucao-anexos">Documentos anexos <small>(opcional)</small></label>
+<input id="devolucao-anexos" type="file" multiple accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" aria-describedby="devolucao-anexos-help">
+<small id="devolucao-anexos-help">Até 2 PDFs, JPGs ou PNGs de 2 MB cada; 6 MB por sessão. Vincule cada anexo ao item ou ao documento na revisão. Os arquivos entram na cópia de trabalho.</small></p>
+<div class="op-actions"><button class="btn primary" type="submit">Revisar devolução</button></div>
+<p id="devolucao-msg" class="op-msg" role="status"></p>
+</form>
+</section>
+<section id="copia" hidden aria-labelledby="copia-titulo">
+<section class="title"><h1 id="copia-titulo">Cópia de trabalho</h1><p>Sem envio ao servidor ou integração com ERP. Salve um arquivo para continuar depois.</p></section>
+<div class="report op-form">
+<button class="btn primary" id="copia-exportar" type="button">Baixar cópia de trabalho</button>
+<input type="file" class="sr-only" accept=".json,application/json" id="copia-arquivo"><label class="btn" for="copia-arquivo">Restaurar cópia</label>
+<button class="btn" id="copia-limpar" type="button">Iniciar sessão vazia</button>
+<p id="copia-msg" class="op-msg" role="status"></p>
+</div>
+</section>
+<dialog id="op-dialog" aria-labelledby="op-titulo">
+<form id="op-confirmar-form">
+<div class="sheet-head"><h2 id="op-titulo">Conferir documento</h2></div>
+<div class="sheet-body"><p id="op-review-doc"></p><ul id="op-review-itens"></ul><div id="op-review-anexos"></div><p id="op-review-efeito"></p><p id="op-review-error" role="alert"></p></div>
+<div class="sheet-actions"><button class="btn" id="op-cancelar" type="button">Voltar</button><button class="btn primary" type="submit">Confirmar lançamento</button></div>
+</form>
+</dialog>
+</div></div>
+<dialog id="ficha-dialog" aria-labelledby="ficha-titulo">
+<form id="ficha-form" autocomplete="off">
+<div class="sheet-head"><h2 id="ficha-titulo">Ficha de divergência</h2><button type="button" id="ficha-fechar" class="btn">Fechar</button></div>
+<div class="sheet-body">
+<dl><div><dt>Sistema</dt><dd id="ficha-sistema"></dd></div><div><dt>Físico</dt><dd id="ficha-fisico"></dd></div><div><dt>Diferença</dt><dd id="ficha-diferenca"></dd></div></dl>
+<label for="ficha-hipotese">Hipótese</label><textarea id="ficha-hipotese" autofocus rows="2" maxlength="400" placeholder="Possível causa, ainda não comprovada"></textarea>
+<label for="ficha-documento">Documento ou evidência</label><input id="ficha-documento" type="text" maxlength="200" placeholder="Ex.: referência da nota ou da recontagem">
+<label for="ficha-causa">Causa confirmada</label><input id="ficha-causa" type="text" maxlength="250" placeholder="Deixe em branco se ainda não houver comprovação">
+<p id="ficha-movimentos"></p>
+<label for="ficha-acao">Próxima ação</label><input id="ficha-acao" type="text" maxlength="250" placeholder="Ex.: conferir a baixa da saída">
+<small>O registro fica só nesta sessão da página. Exporte para guardar uma cópia de consulta; o relatório exportado não pode ser reimportado.</small>
+</div>
+<div class="sheet-actions"><button type="button" id="ficha-cancelar" class="btn">Cancelar</button><button type="submit" class="btn primary">Salvar ficha</button></div>
+</form>
+</dialog>
+<dialog id="evidence-preview" aria-labelledby="evidence-title">
+<div class="sheet-head"><h2 id="evidence-title">Imagem do anexo</h2><button type="button" id="evidence-close" class="btn">Fechar imagem</button></div>
+<div class="sheet-body"><img id="evidence-image" alt=""></div>
+</dialog>
+
+</section>
+<script src="{% static 'gestao/logistica_operacao.js' %}" defer></script>
+{% endblock %}
