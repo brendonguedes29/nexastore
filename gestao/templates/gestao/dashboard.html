@@ -1,5 +1,53 @@
 {% extends 'gestao/base.html' %}{% block content %}
-<section class="company-hero compact-hero"><div><small>CENTRO DE GESTÃO</small><h1>{% if loja.logo %}<img src="{{loja.logo.url}}" style="width:38px;height:38px;border-radius:9px;object-fit:cover;vertical-align:middle;margin-right:9px">{% endif %}{{loja.nome}}</h1><div class="muted">Qualidade • Processos • Pessoas • Melhoria contínua</div></div><span class="badge">{% if licenca_ativa %}Plano ativo{% else %}Plano pendente{% endif %}</span></section>
+<section class="company-hero compact-hero nexa-expressive-hero nexa-dashboard-hero"><div class="nexa-hero-copy"><small>CENTRO DE GESTÃO</small><h1>{% if loja.logo %}<img src="{{loja.logo.url}}" style="width:38px;height:38px;border-radius:9px;object-fit:cover;vertical-align:middle;margin-right:9px">{% endif %}{{loja.nome}}</h1><div class="muted">Qualidade • Processos • Pessoas • Melhoria contínua</div></div><svg class="nexa-hero-art" viewBox="0 0 284 162" aria-hidden="true" focusable="false" fill="none">
+  <path class="art-trail" d="M9 117C60 158 158 146 235 109m-33 22 51-26"/>
+  <path class="art-bubble art-secondary" d="M249 51c18 4 24 11 22 28l-5 28c-2 10-11 16-21 15l-43-7-15 11 3-17c-11-5-14-13-12-23l4-18c2-14 10-21 24-19l43 2Z"/>
+  <path class="art-bubble art-primary" d="M79 40c2-11 11-16 24-19l72-11c19-3 31 5 33 21l8 47c2 12-4 20-13 24l-57 12-22 20 4-17-17 3c-14 3-25-5-28-19l-9-35c-3-11-1-20 5-26Z"/>
+  <path class="art-bolt" d="m151 29-28 41 20-3-6 30 34-44-22 4 2-28Z"/>
+  <path class="art-spark" d="m47 41 10 17 17-2-12 12 6 15-15-8-15 8 6-16-13-12 17 2-1-16Zm197-21 3 11 11 3-11 4-3 11-4-11-11-4 11-3 4-11Z"/>
+  <path class="art-dots" d="M11 82h1m15 15h1m232 38h1m-8-107h1"/>
+</svg><span class="badge">{% if licenca_ativa %}Plano ativo{% else %}Plano pendente{% endif %}</span><button class="btn nexa-hero-guide" type="button" data-guide-open aria-haspopup="dialog">Guias rápidos</button>
+</section>
+<dialog class="nexa-quick-guide" id="nexa-quick-guide" aria-labelledby="nexa-guide-title">
+<div class="nexa-guide-top"><h2 id="nexa-guide-title">Guias rápidos</h2><button class="btn alt" type="button" data-guide-close>Fechar</button></div>
+<div class="nexa-guide-body">
+<section data-guide-choose><p>Escolha o que você quer fazer.</p><div class="nexa-guide-actions">
+<button class="btn" type="button" data-guide-start="qualidade">Aplicar uma ferramenta de qualidade</button>
+{% if not perfil_colaborador or perfil_colaborador.papel == 'gestor_empresa' %}<button class="btn alt" type="button" data-guide-start="estoque">Conferir estoque</button>{% endif %}
+</div></section>
+<div data-guide-flow hidden>
+<p class="nexa-guide-progress" role="status" data-guide-progress></p>
+<section data-guide-step="qualidade"><h3 tabindex="-1">Defina o problema</h3><p>Escolha um processo ou uma área. Descreva o que está ocorrendo, onde e como você percebeu. Separe o fato observado da possível causa.</p></section>
+<section data-guide-step="qualidade"><h3 tabindex="-1">Escolha a ferramenta</h3><p>Use 5S para avaliar a organização da área, 5W2H para distribuir ações e prazos, ou FMEA para priorizar riscos de falha.</p></section>
+<section data-guide-step="qualidade"><h3 tabindex="-1">Registre e acompanhe</h3><p>No Laboratório, abra a ferramenta, preencha os campos e salve. O resultado fica no histórico da empresa.</p><a class="btn" href="{% url 'gestao_ferramentas' %}">Abrir Laboratório de Qualidade</a></section>
+<section data-guide-step="estoque"><h3 tabindex="-1">Prepare o saldo e a contagem</h3><p>Use o mesmo horário de corte e a mesma unidade. Prepare o CSV com SKU, saldo no sistema e quantidade contada.</p></section>
+<section data-guide-step="estoque"><h3 tabindex="-1">Concilie antes de lançar</h3><p>Revise faltas e sobras por item. Para documentos, confira referência, SKU, quantidade e se a movimentação já refletiu no saldo.</p></section>
+<section data-guide-step="estoque"><h3 tabindex="-1">Revise no Kardex</h3><p>Filtre o período, confira as saídas e exporte o resultado. Para retomar seus registros depois, guarde a cópia de trabalho.</p><a class="btn" href="{% url 'gestao_logistica_operacao' %}">Abrir Logística e estoque</a></section>
+<div class="nexa-guide-actions nexa-guide-steps"><button type="button" class="btn alt" data-guide-prev>Voltar</button><button type="button" class="btn alt" data-guide-next>Avançar</button></div>
+</div>
+</div>
+</dialog>
+<script>
+(() => {
+ const dialog=document.getElementById('nexa-quick-guide'), open=document.querySelector('[data-guide-open]');
+ if(!dialog?.showModal||!open)return;
+ const find=key=>dialog.querySelector('[data-guide-'+key+']');
+ const choose=find('choose'), flow=find('flow'), next=find('next'), steps=[...dialog.querySelectorAll('[data-guide-step]')];
+ let current=[], n=0;
+ function menu(){choose.hidden=false;flow.hidden=true;find('start').focus();}
+ function show(){choose.hidden=true;flow.hidden=false;for(const step of steps)step.hidden=step!==current[n];
+  find('progress').textContent='Passo '+(n+1)+' de '+current.length;next.hidden=n===current.length-1;current[n].querySelector('h3').focus();}
+ open.addEventListener('click',()=>{dialog.showModal();menu();});
+ for(const button of dialog.querySelectorAll('[data-guide-start]'))button.addEventListener('click',()=>{
+  current=steps.filter(step=>step.dataset.guideStep===button.dataset.guideStart);n=0;show();
+ });
+ find('prev').addEventListener('click',()=>{if(n===0)menu();else{n--;show();}});
+ next.addEventListener('click',()=>{if(n<current.length-1){n++;show();}});
+ find('close').addEventListener('click',()=>dialog.close());
+ dialog.addEventListener('close',()=>open.focus());
+})();
+</script>
+
 {% if not licenca_ativa %}<div class="notice"><b>Sua empresa já está cadastrada.</b> Ative o plano para liberar os recursos. <a class="btn" href="{% url 'financeiro_loja' %}">Ativar plano</a></div>{% endif %}
 <div class="grid"><a class="metric-link" href="{% url 'gestao_processos' %}"><div class="card metric">Processos<b>{{processos}}</b><small class="muted">dados do módulo Processos</small></div></a><a class="metric-link" href="{% url 'gestao_planos' %}"><div class="card metric">Ações abertas<b>{{acoes_abertas}}</b><small class="muted">calculado automaticamente</small></div></a><a class="metric-link" href="{% url 'gestao_nc' %}"><div class="card metric">Não conformidades<b>{{ncs_abertas}}</b><small class="muted">não encerradas</small></div></a><a class="metric-link" href="{% url 'gestao_colaboradores' %}"><div class="card metric">Pessoas ativas<b>{{colaboradores}}</b><small class="muted">perfis ativos</small></div></a></div>
 <div class="dash-flow">
