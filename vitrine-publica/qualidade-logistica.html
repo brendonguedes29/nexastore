@@ -117,17 +117,80 @@ header .wrap{min-height:49px}
 .local-stock dd{color:var(--ink)}
 @media(max-width:730px){.work-layout{grid-template-columns:minmax(0,1fr);gap:.7rem}.work-side{border-right:0;border-bottom:1px solid var(--line);padding:0}.work-side nav a{min-height:40px}.work-status{margin:.4rem .45rem}.op-item{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:460px){.op-pair{grid-template-columns:minmax(0,1fr)}}
+/* Workspace: navegação de operação e ações com hierarquia clara. */
+:root{--page:#f2f5fa;--nav:#0c1b31;--ink:#162742;--line:#d7e1ef}
+.wrap{width:min(83rem,calc(100% - 3.5rem))}
+header{border-bottom:2px solid #275b94}
+header .wrap{min-height:55px}
+.brand{display:flex;align-items:center;gap:.65rem;font-size:1.08rem;letter-spacing:-.02em;font-weight:780}
+.brand-mark{width:27px;height:27px;display:grid;place-items:center;border:1px solid #6ca0df;color:#dcecff;background:#16375d;border-radius:4px}
+.brand-mark svg{width:16px;height:16px}
+.store-return{display:inline-flex;align-items:center;gap:.4rem;min-height:44px;color:#e9f2ff;text-decoration:none;font-size:.83rem;font-weight:700;white-space:nowrap}
+.store-return:hover{text-decoration:underline;text-underline-offset:3px}
+.store-return svg,.module-nav svg{height:16px;width:16px;flex:none}
+.work-layout{grid-template-columns:minmax(11rem,13rem) minmax(0,1fr);column-gap:1.4rem;align-items:start;padding-block:1.4rem 2.5rem}
+.work-side{position:sticky;top:.75rem;border:1px solid var(--line);background:#eaf0f8;padding:.55rem .43rem .42rem;border-radius:4px}
+.side-title{display:block;margin:.26rem .55rem .4rem;color:#526783;font-size:.68rem;text-transform:uppercase;letter-spacing:.08em;font-weight:800}
+.work-side .module-nav{gap:.14rem}
+.work-side .module-nav a{gap:.52rem;min-height:38px;border-left:2px solid transparent;padding:.38rem .55rem;border-radius:2px;color:#263d59;text-decoration:none;line-height:1.3;white-space:normal}
+.work-side .module-nav a[aria-current="page"]{border-color:#245ca7;background:#dce9fb;color:#104987}
+.work-side .module-nav a:hover{color:#104987;background:#dce9fb;text-decoration:none}
+.work-side .module-nav a svg{opacity:.9}
+#nav-copia{margin-top:.24rem}
+.work-status{font-size:.72rem;line-height:1.35;margin:.4rem .55rem 0;padding:.55rem 0 .18rem;border-top:1px solid #d0ddec;color:#4b607b}
+.work-main{padding:0}
+.title{margin:0 0 .85rem;padding:.05rem 0 .75rem;border-bottom:1px solid var(--line)}
+.title h1{margin-bottom:.17rem;line-height:1.2;font-size:clamp(1.45rem,3.2vw,1.95rem)}
+.title p{font-size:.92rem;margin:0}
+.report{border:1px solid var(--line);border-radius:4px;overflow:hidden;background:var(--surface)}
+.report-head{min-height:43px;gap:.15rem .55rem;background:#f8fafd;border-bottom:1px solid #e5edf7;padding:.56rem .83rem}
+.report-head h2{font-size:1rem}
+.report-head small{font-size:.73rem;padding:.11rem .35rem;border:1px solid #dbe5f3;border-radius:3px;background:#f0f5fc}
+.report>.summary{margin:.7rem 0 0;padding-inline:.83rem}
+.summary dd{font-size:1.16rem}
+.bar{padding:.45rem .65rem;gap:.16rem .34rem;background:#fff;border-bottom:1px solid #dce6f3}
+.btn{font-size:.85rem}
+thead th{background:#eaf1fa;color:#364e6c}
+tbody tr:nth-child(even){background:#f8fafd}
+.local-stock{background:#f5f9ff}
+.lower{margin-top:.75rem;border-top:0}
+.lower details{border:0;border-bottom:1px solid var(--line);padding-bottom:.28rem}
+.lower summary{font-size:.88rem}
+.op-form{max-width:56rem;padding:.85rem .95rem}
+.op-form fieldset{background:#f7faff;border-color:#dbe5f3;border-radius:3px}
+.op-form legend{padding-inline:.28rem;color:#263e60}
+.op-form label{font-size:.87rem}
+@media(max-width:730px){
+ .wrap{width:calc(100% - 1.25rem)}
+ header .wrap{min-height:47px}
+ .work-layout{grid-template-columns:minmax(0,1fr);gap:.78rem;padding-block:.62rem 1.25rem}
+ .work-side{position:static;padding:.22rem .29rem}
+ .side-title{display:none}
+ .work-side .module-nav{gap:0}
+ .work-side .module-nav a{min-height:32px;font-size:.81rem;padding:.2rem .43rem;gap:.44rem}
+ #nav-copia{margin-top:0}
+ .work-status{margin:.18rem .43rem 0;padding:.34rem 0 .16rem}
+ .op-form{padding:.7rem}
+}
+@media(max-width:350px){.brand{font-size:1rem;gap:.38rem}.store-return{font-size:.76rem;gap:.25rem}}
+.op-files{border-top:1px solid var(--line);padding-top:.65rem;margin-top:.7rem!important}
+.op-files input{display:block;max-width:100%;width:100%;min-height:44px;border:1px solid #a5b4c7;padding:.28rem;background:#fff;border-radius:3px;font:inherit}
+.op-files input::file-selector-button{min-height:35px;border:1px solid #c3d3e8;border-radius:2px;background:#edf4fd;color:var(--action);font:inherit;font-weight:700;padding:.3rem .5rem;cursor:pointer}
+.k-attachments{margin:.35rem 0 0;padding:0;border:0}
+.k-attachments summary{min-height:0;padding:.22rem 0}
+.k-attachments .btn{display:block;text-align:left;overflow-wrap:anywhere}
+#op-review-anexos{overflow-wrap:anywhere}
 </style>
 </head>
 <body>
-<header><div class="wrap"><span class="brand">Nexa Gestão</span></div></header>
+<header><div class="wrap"><span class="brand"><span class="brand-mark"><svg aria-hidden="true" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13V5l10 8V5"/></svg></span>Nexa Gestão</span><a class="store-return" href="/"><svg aria-hidden="true" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 5-4 4 4 4M4 9h10"/></svg>Voltar à NexaStore</a></div></header>
 <main class="wrap work-layout">
-<aside class="work-side"><nav class="module-nav" aria-label="Ferramentas">
-<a href="#diagnostico" id="nav-conciliacao" aria-current="page">Conciliação</a>
-<a href="#nota" id="nav-nota">Dar entrada em nota</a>
-<a href="#devolucao" id="nav-devolucao">Registrar devolução</a>
-<a href="#kardex" id="nav-kardex">Kardex</a>
-<a href="#copia" id="nav-copia">Cópia de trabalho</a>
+<aside class="work-side"><span class="side-title" aria-hidden="true">Operação</span><nav class="module-nav" aria-label="Ferramentas">
+<a href="#diagnostico" id="nav-conciliacao" aria-current="page"><svg aria-hidden="true" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h12M3 9h12M3 14h8"/><path d="m12 13 2 2 3-4"/></svg>Conciliação</a>
+<a href="#nota" id="nav-nota"><svg aria-hidden="true" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"><path d="M5 2.5h6l3 3V16H5zM11 2.5V6h3M7.5 10h4M9.5 8v4"/></svg>Dar entrada em nota</a>
+<a href="#devolucao" id="nav-devolucao"><svg aria-hidden="true" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"><path d="m7 4-4 4 4 4M3 8h8a4 4 0 0 1 0 8H9"/></svg>Registrar devolução</a>
+<a href="#kardex" id="nav-kardex"><svg aria-hidden="true" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3.5h12v11H3zM3 7.5h12M7.5 7.5v7"/></svg>Kardex</a>
+<a href="#copia" id="nav-copia"><svg aria-hidden="true" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5h8v11H7zM11 5V2H3v11h4"/></svg>Cópia de trabalho</a>
 </nav><p class="work-status" id="modo-local">Dados fictícios · sessão local</p></aside>
 <div class="work-main">
 <div id="conciliacao-view">
@@ -224,6 +287,9 @@ header .wrap{min-height:49px}
 <p><label for="nota-doc">Chave da NF-e ou identificação da nota</label><input id="nota-doc" required maxlength="100" aria-describedby="nota-help"><small id="nota-help">Chave com 44 dígitos ou emitente, série e número separados por /. Ex.: DEMO/1/101.</small></p>
 <p><label for="nota-data">Data do recebimento</label><input id="nota-data" type="date" required></p>
 <fieldset><legend>Itens recebidos</legend><div id="nota-itens"></div><button type="button" id="nota-add" class="btn">Adicionar item</button></fieldset>
+<p class="op-files"><label for="nota-anexos">Documentos anexos <small>(opcional)</small></label>
+<input id="nota-anexos" type="file" multiple accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" aria-describedby="nota-anexos-help">
+<small id="nota-anexos-help">Até 2 PDFs, JPGs ou PNGs de 2 MB cada; 6 MB por sessão. Os arquivos ficam no navegador e entram na cópia de trabalho.</small></p>
 <div class="op-actions"><button class="btn primary" type="submit">Revisar entrada</button></div>
 <p id="nota-msg" class="op-msg" role="status"></p>
 </form>
@@ -237,6 +303,9 @@ header .wrap{min-height:49px}
 <p><label for="devolucao-tipo">Efeito no estoque</label><select id="devolucao-tipo" required><option value="">Selecione</option><option value="reentrada">Retorno físico: acrescentar ao saldo local</option><option value="inversao">Inversão ou correção: apenas registrar</option><option value="ja_refletido">Já entrou no saldo: apenas registrar</option></select></p></div>
 <p><label for="devolucao-motivo">Motivo da devolução</label><input id="devolucao-motivo" required maxlength="250" placeholder="Ex.: cliente recusou a entrega"></p>
 <fieldset><legend>Itens da devolução</legend><div id="devolucao-itens"></div><button type="button" id="devolucao-add" class="btn">Adicionar item</button></fieldset>
+<p class="op-files"><label for="devolucao-anexos">Documentos anexos <small>(opcional)</small></label>
+<input id="devolucao-anexos" type="file" multiple accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" aria-describedby="devolucao-anexos-help">
+<small id="devolucao-anexos-help">Até 2 PDFs, JPGs ou PNGs de 2 MB cada; 6 MB por sessão. Os arquivos ficam no navegador e entram na cópia de trabalho.</small></p>
 <div class="op-actions"><button class="btn primary" type="submit">Revisar devolução</button></div>
 <p id="devolucao-msg" class="op-msg" role="status"></p>
 </form>
@@ -253,7 +322,7 @@ header .wrap{min-height:49px}
 <dialog id="op-dialog" aria-labelledby="op-titulo">
 <form id="op-confirmar-form">
 <div class="sheet-head"><h2 id="op-titulo">Conferir documento</h2></div>
-<div class="sheet-body"><p id="op-review-doc"></p><ul id="op-review-itens"></ul><p id="op-review-efeito"></p></div>
+<div class="sheet-body"><p id="op-review-doc"></p><ul id="op-review-itens"></ul><p id="op-review-anexos"></p><p id="op-review-efeito"></p></div>
 <div class="sheet-actions"><button class="btn" id="op-cancelar" type="button">Voltar</button><button class="btn primary" type="submit">Confirmar lançamento</button></div>
 </form>
 </dialog>
@@ -601,12 +670,14 @@ function kRender() {
     }
     tot.append(dl);
   }
+  const attachmentShown=new Set();
   for(const r of rows){
     const line=document.createElement('tr');
     const ref=kElt('td',r.referencia);
     ref.append(kElt('small',r.origem+' · '+r.id));
     if(r.original) ref.append(kElt('small','Original: '+r.original));
     if(r.motivo) ref.append(kElt('small',r.motivo));
+    if(r.attachments?.length&&!attachmentShown.has(r.docKey)){attachmentShown.add(r.docKey);ref.append(attachmentDisclosure(r.attachments));}
     for(const [i,v] of [kDateLabel(r.data),r.sku,kTipos[r.tipo],fmt(r.qtd)+' '+r.unidade,kSituacoes[r.situacao]].entries()){
       const cell=kElt(i===0?'th':'td',v);
       if(i===0)cell.scope='row';
@@ -660,7 +731,7 @@ kFile.addEventListener('change',async()=>{
     workMode('trabalho'); kLoad(candidate,false);
   } catch(error){if(ticket===kTicket)kMsg(error.message||'Não foi possível ler o CSV.',true);}
 });
-let modo='demo', postados=[], revisao=null, movimentosVisiveis=[], backupTicket=0;
+let modo='demo', postados=[], revisao=null, movimentosVisiveis=[], backupTicket=0, reviewTicket=0;
 const modoNome=()=>modo==='demo'?'Dados fictícios · sessão local':'Dados de trabalho · sessão local';
 const rawQuote=v=>'"'+String(v).replace(/"/g,'""')+'"';
 const numBr=n=>String(n/1000).replace('.',',');
@@ -683,6 +754,80 @@ function valorQuantidade(v) {
   const n=Number(int)*1000+Number(frac.padEnd(3,'0'));
   if(!n) throw Error('A quantidade deve ser maior que zero.');
   return n;
+}
+const fileTypes={
+ pdf:{mime:'application/pdf', signature:[0x25,0x50,0x44,0x46,0x2d]},
+ jpg:{mime:'image/jpeg', signature:[0xff,0xd8,0xff]},
+ png:{mime:'image/png', signature:[0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a]}
+};
+const LIM_ARQ=2*1024*1024, LIM_ANEXOS=6*1024*1024;
+function fileName(raw){
+  const name=txt(raw,100,'Nome de anexo');
+  if(/[<>:"/\\|?*\u202a-\u202e\u2066-\u2069]/.test(name)||/^\.|[ .]$/.test(name))throw Error('Nome de anexo contém caracteres não permitidos.');
+  return name;
+}
+function kindFile(name){
+  const extension=name.split('.').at(-1).toLowerCase();
+  const kind=extension==='jpeg'?'jpg':extension;
+  if(!Object.hasOwn(fileTypes,kind))throw Error('Anexos aceitos: PDF, JPG e PNG.');
+  return kind;
+}
+function verifyFile(name,bytes){
+  const kind=kindFile(name), {signature}=fileTypes[kind];
+  if(bytes.length>LIM_ARQ||bytes.length<=signature.length||!signature.every((value,i)=>bytes[i]===value))throw Error('Anexo inválido, ilegível ou maior que 2 MB: '+name+'.');
+  return kind;
+}
+function binary64(bytes){
+  const chunk=16384;
+  let data='';
+  for(let i=0;i<bytes.length;i+=chunk)data+=String.fromCharCode(...bytes.subarray(i,i+chunk));
+  return btoa(data);
+}
+function verifyAttachments(fields,prior){
+  if(!Array.isArray(fields)||fields.length>2)throw Error('Anexe no máximo 2 arquivos por documento.');
+  let used=prior.reduce((sum,doc)=>sum+(doc.attachments||[]).reduce((n,a)=>n+a.size,0),0);
+  const names=new Set();
+  return fields.map(field=>{
+    if(!field||typeof field.data!=='string'||field.data.length>Math.ceil(LIM_ARQ/3)*4||!/^[-A-Za-z0-9+/]+={0,2}$/.test(field.data))throw Error('Conteúdo de anexo inválido.');
+    const name=fileName(field.name), key=kKey(name);
+    if(names.has(key))throw Error('Anexo repetido: '+name+'.');
+    names.add(key);
+    let bytes;
+    try{bytes=Uint8Array.from(atob(field.data),c=>c.charCodeAt(0));}catch{throw Error('Não foi possível ler o anexo '+name+'.');}
+    const kind=verifyFile(name,bytes);
+    used+=bytes.length;
+    if(used>LIM_ANEXOS)throw Error('Os anexos já ocupam mais de 6 MB nesta sessão. Salve uma cópia e organize os arquivos em outra sessão.');
+    return {name,kind,size:bytes.length,data:field.data};
+  });
+}
+async function readAttachments(files){
+  if(files.length>2)throw Error('Anexe no máximo 2 arquivos por documento.');
+  const out=[];
+  for(const f of files){
+    const name=fileName(f.name), type=kindFile(name);
+    if(!f.size||f.size>LIM_ARQ)throw Error('Cada anexo deve ter até 2 MB: '+name+'.');
+    if(f.type&&f.type!=='application/octet-stream'&&f.type!==fileTypes[type].mime)throw Error('O tipo do arquivo não corresponde à extensão: '+name+'.');
+    const bytes=new Uint8Array(await f.arrayBuffer());
+    verifyFile(name,bytes);
+    out.push({name,data:binary64(bytes)});
+  }
+  return out;
+}
+function saveAttachment(attachment){
+  const data=Uint8Array.from(atob(attachment.data),c=>c.charCodeAt(0));
+  const url=URL.createObjectURL(new Blob([data],{type:'application/octet-stream'}));
+  const link=document.createElement('a');link.href=url;link.download=attachment.name;
+  document.body.append(link);link.click();link.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+function attachmentDisclosure(files){
+  const box=document.createElement('details');box.className='k-attachments';
+  box.append(kElt('summary','Anexos ('+files.length+')'));
+  for(const f of files){
+    const button=kElt('button','Baixar '+f.name);button.type='button';button.className='btn';
+    button.addEventListener('click',()=>saveAttachment(f));box.append(button);
+  }
+  return box;
 }
 function normalDoc(input,stock,ledger,prior) {
   if(!input||!['nota','devolucao'].includes(input.kind))throw Error('Tipo de documento inválido.');
@@ -718,14 +863,14 @@ function normalDoc(input,stock,ledger,prior) {
     }
     return {sku:base.sku,k,unidade,qtd};
   });
-  return {kind,doc,key,data,efeito,original,motivo,items};
+  return {kind,doc,key,data,efeito,original,motivo,items,attachments:verifyAttachments(input.attachments??[],prior)};
 }
 function localRows(docs=postados){
   return docs.flatMap((doc,i)=>doc.items.map((r,j)=>({...r,
     id:'LOCAL-'+(i+1)+'-'+(j+1),data:doc.data,
     tipo:doc.efeito==='entrada'?'entrada':doc.efeito==='reentrada'?'devolucao_entrada':'devolucao_sem_impacto',
     situacao:'registrado',origem:efeitoTexto[doc.efeito]+' · local',referencia:doc.doc,
-    original:doc.original,motivo:doc.motivo,local:true,line:1001+i
+    original:doc.original,motivo:doc.motivo,attachments:doc.attachments,docKey:doc.key,local:true,line:1001+i
   })));
 }
 function merged(){
@@ -776,16 +921,22 @@ function readForm(kind){
 const opDialog=$('op-dialog');
 for(const kind of ['nota','devolucao']){
   $(kind+'-add').addEventListener('click',()=>addLine(kind)?.querySelector('input')?.focus());
-  $(kind+'-form').addEventListener('submit',event=>{
+  $(kind+'-form').addEventListener('submit',async event=>{
     event.preventDefault();
+    const ticket=++reviewTicket, button=event.submitter, source=readForm(kind);
+    if(button)button.disabled=true;
     try {
-      const source=readForm(kind), doc=normalDoc(source,last,kData,postados);
+      source.attachments=await readAttachments([...$(kind+'-anexos').files]);
+      if(ticket!==reviewTicket)return;
+      const doc=normalDoc(source,last,kData,postados);
       revisao={source,kind};
       $('op-review-doc').textContent=doc.doc+' · '+kDateLabel(doc.data)+(doc.original?' · Origem: '+doc.original:'');
       $('op-review-itens').replaceChildren(...doc.items.map(r=>kElt('li',r.sku+' · '+fmt(r.qtd)+' '+r.unidade)));
+      $('op-review-anexos').textContent=doc.attachments.length?'Anexos: '+doc.attachments.map(f=>f.name).join(', ')+'.':'Sem anexos.';
       $('op-review-efeito').textContent=(doc.efeito==='entrada'||doc.efeito==='reentrada')?'O lançamento acrescenta estas quantidades ao saldo projetado. Confirme que todas as quantidades estão na mesma unidade e que os itens ainda não entraram no saldo importado nem no Kardex.':'Registro para auditoria. Não acrescenta nenhuma quantidade ao saldo.';
       uiMsg(kind+'-msg','');opDialog.showModal();
-    }catch(err){uiMsg(kind+'-msg',err.message,true);}
+    }catch(err){if(ticket===reviewTicket)uiMsg(kind+'-msg',err.message,true);}
+    finally{if(button)button.disabled=false;}
   });
 }
 $('op-cancelar').addEventListener('click',()=>opDialog.close());
@@ -822,7 +973,7 @@ function snapshot(){
   return {formato:'nexa-trabalho-v1',modo,
     estoque:'sku;sistema;fisico\r\n'+last.map(r=>[rawQuote(r.sku),numBr(r.sistema),numBr(r.fisico)].join(';')).join('\r\n'),
     movimentos:kCols.join(';')+'\r\n'+kData.map(r=>[r.id,r.data,r.sku,r.unidade,r.tipo,numBr(r.qtd),r.situacao,r.origem,r.referencia].map(rawQuote).join(';')).join('\r\n'),
-    fichas:[...fichas],documentos:postados.map(r=>({kind:r.kind,doc:r.doc,data:r.data,efeito:r.efeito,original:r.original,motivo:r.motivo,
+    fichas:[...fichas],documentos:postados.map(r=>({kind:r.kind,doc:r.doc,data:r.data,efeito:r.efeito,original:r.original,motivo:r.motivo,attachments:r.attachments.map(f=>({name:f.name,data:f.data})),
       items:r.items.map(i=>({sku:i.sku,unidade:i.unidade,quantidade:numBr(i.qtd)}))
     }))
   };
@@ -853,11 +1004,11 @@ $('copia-arquivo').addEventListener('change',async()=>{
   const input=$('copia-arquivo'), f=input.files[0], ticket=++backupTicket;input.value='';
   if(!f)return;
   try{
-    if(!/\.json$/i.test(f.name)||!f.size||f.size>3*1024*1024)throw Error('Escolha uma cópia .json de até 3 MB.');
+    if(!/\.json$/i.test(f.name)||!f.size||f.size>12*1024*1024)throw Error('Escolha uma cópia .json de até 12 MB.');
     const data=validateSnapshot(JSON.parse((await f.text()).replace(/^\uFEFF/,'')));
     if(ticket!==backupTicket)return;
     if((postados.length||fichas.size)&&!window.confirm('Substituir a sessão atual? Baixe uma cópia antes, se precisar dela.'))return;
-    ++request;++kTicket;modo=data.modo;postados=data.docs;fichas.clear();
+    ++request;++kTicket;++reviewTicket;modo=data.modo;postados=data.docs;fichas.clear();
     for(const [key,item] of data.notes)fichas.set(key,item);
     if(data.stock.length)show(data.stock,modo==='demo',true);else clear();
     kLoad(data.ledger,modo==='demo');resetForms();projections();$('modo-local').textContent=modoNome();
@@ -866,7 +1017,7 @@ $('copia-arquivo').addEventListener('change',async()=>{
 });
 $('copia-limpar').addEventListener('click',()=>{
   if((postados.length||fichas.size)&&!window.confirm('Iniciar uma sessão vazia? Salve a cópia se quiser manter os lançamentos.'))return;
-  ++request;++kTicket;++backupTicket;modo='trabalho';postados=[];fichas.clear();clear();kLoad([],false);resetForms();projections();
+  ++request;++kTicket;++backupTicket;++reviewTicket;modo='trabalho';postados=[];fichas.clear();clear();kLoad([],false);resetForms();projections();
   $('modo-local').textContent=modoNome();uiMsg('copia-msg','Sessão vazia. Importe as bases de estoque e, se tiver, de movimentos.');
 });
 resetForms();show(last,true,true);
