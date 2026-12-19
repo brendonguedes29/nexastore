@@ -1,0 +1,207 @@
+
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Nexa Gestão | Logística, Qualidade e Processos</title>
+  <style>.lg-public,.lg-panel{--ink:#132441;--muted:#425775;--accent:#057457;--line:#dce6ee;--wash:#f3f8fa;--card:#fff;color:var(--ink);font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.lg-public{margin:0;background:var(--wash);line-height:1.55}
+.lg-public *,.lg-panel *{box-sizing:border-box}
+.lg-shell{max-width:1100px;margin-inline:auto;padding-inline:clamp(16px,4vw,48px)}
+.lg-bar{background:#112740;color:#fff}
+.lg-bar .lg-shell,.lg-next,.lg-actions,.lg-case-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.lg-bar .lg-shell{min-height:66px}
+.lg-brand,.lg-nav{color:#fff;font-weight:750;text-decoration:none}
+.lg-brand{font-size:1.15rem}.lg-brand span{color:#78e6be}
+.lg-hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:clamp(22px,6vw,70px);align-items:center;padding-block:clamp(36px,8vw,86px)}
+.lg-hero h1,.lg-title h1{color:var(--ink);font-size:clamp(2rem,5.4vw,3.7rem);line-height:1.02;letter-spacing:-.055em;margin:.2em 0 .35em}
+.lg-title h1{font-size:clamp(1.7rem,4vw,2.7rem)}
+.lg-hero p,.lg-title p,.lg-next p,.lg-evidence p,.lg-hint{color:var(--muted);line-height:1.55}
+.lg-hero p{margin:0 0 22px;max-width:48ch;font-size:clamp(1rem,2vw,1.18rem)}
+.lg-kicker{display:block;color:var(--accent);font-size:.76rem;font-weight:800;letter-spacing:.09em;text-transform:uppercase}
+.lg-btn,.lg-secondary{display:inline-flex;align-items:center;justify-content:center;min-height:44px;border-radius:9px;padding:9px 15px;text-decoration:none;font:inherit;font-weight:750}
+.lg-btn{background:var(--accent);border:1px solid var(--accent);color:#fff;cursor:pointer}.lg-btn:hover{background:#035a46;color:#fff}
+.lg-secondary{border:1px solid var(--line);color:var(--ink);background:#fff}.lg-secondary:hover{background:var(--wash)}
+.lg-public a:focus-visible,.lg-panel :is(a,button,input,textarea,select):focus-visible{outline:3px solid #1481bf;outline-offset:3px}
+.lg-case,.lg-metrics>div,.lg-form-card{background:var(--card);border:1px solid var(--line);padding:clamp(16px,3vw,26px);border-radius:16px}
+.lg-case{box-shadow:0 16px 35px #18364e14}
+.lg-case-row{padding-block:12px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+.lg-case-row span{color:var(--muted)}.lg-case-row b{white-space:nowrap}.lg-case-total{border:0;padding-bottom:0}.lg-case-total b{color:#962734}
+.lg-title h2,.lg-next h2,.lg-form-card h2{margin:.2em 0;line-height:1.15;color:var(--ink)}
+.lg-title p,.lg-next p,.lg-evidence p{margin:.45em 0 0}
+.lg-panel .lg-title,.lg-form-card{margin-bottom:22px}
+.lg-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:16px 0}
+.lg-metrics>div{padding:clamp(9px,2vw,18px)}
+.lg-metrics span{display:block;color:var(--muted);font-size:.83rem}
+.lg-metrics strong{font-size:clamp(1rem,3vw,1.65rem);display:block;margin-top:5px;overflow-wrap:anywhere}
+.lg-metrics small{font-size:.75rem;white-space:nowrap}
+.lg-falta{color:#962734}.lg-sobra{color:#04573e}
+.lg-table-wrap{border:1px solid var(--line);background:var(--card);overflow:hidden;border-radius:12px}
+.lg-table{width:100%;border-collapse:collapse;color:var(--ink);font-variant-numeric:tabular-nums}
+.lg-table :is(th,td){text-align:left;padding:11px 14px;border-bottom:1px solid var(--line)}
+.lg-table thead th{background:#eaf3f5;color:#284463;font-size:.84rem}
+.lg-table tbody th small{display:block;color:var(--muted);font-weight:550}.lg-table tr:last-child :is(th,td){border-bottom:0}
+.lg-chip{display:inline-block;border-radius:40px;padding:2px 9px;font-size:.82rem;font-weight:720;background:#e5f1f4;color:#24465b}
+.lg-chip.lg-sobra{background:#dff6e9;color:#064d36}.lg-chip.lg-falta{background:#ffe5e5;color:#752030}
+.lg-evidence{border-left:4px solid #147f64;background:#e9f6f0;padding:14px 16px;border-radius:8px;margin:16px 0 20px}
+.lg-next{background:#eaf4f2;border:1px solid #cfdfdb;border-radius:14px;padding:clamp(16px,4vw,30px);margin:26px 0}
+.lg-next .lg-btn{flex-shrink:0}.lg-footer{padding-block:0 25px;color:var(--muted);font-size:.85rem}
+.lg-form-card label{display:block;font-weight:750;margin-top:12px;margin-bottom:4px}
+.lg-field{width:100%;padding:10px;border-radius:8px;border:1px solid #a4b4c3;background:#fff;color:var(--ink);font:inherit;font-size:16px}
+.lg-form-card select{max-width:220px}.lg-form-card textarea{resize:vertical}
+.lg-hint{margin:.3em 0 .6em}.lg-actions{justify-content:flex-start;flex-wrap:wrap;margin-top:12px}
+.lg-error{padding:8px 12px;border-radius:6px;background:#ffe5e5;color:#752030;font-weight:700}
+.lg-sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+@media(max-width:650px){
+ .lg-hero{grid-template-columns:1fr}
+ .lg-next{align-items:flex-start;flex-direction:column}
+ .lg-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
+ .lg-table tbody tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:10px 12px;border-bottom:1px solid var(--line)}
+ .lg-table tbody tr:last-child{border-bottom:0}
+ .lg-table tbody th{grid-column:1/-1;overflow-wrap:anywhere}
+ .lg-table tbody :is(td,th){border:0;padding:3px 6px}
+ .lg-table td:before{content:attr(data-label);display:block;color:var(--muted);font-size:.76rem}
+}
+.lg-site-nav{display:flex;gap:16px;align-items:center}
+.lg-case h2,.lg-section h2{line-height:1.13;margin:.3em 0 .5em;color:var(--ink)}
+.lg-section{margin-block:6px 36px}
+.lg-module-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:14px}
+.lg-module-grid article{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px}
+.lg-module-grid article h3{margin:0 0 8px;line-height:1.2}
+.lg-module-grid article p{color:var(--muted);margin:0 0 12px}
+.lg-module-grid article a{color:var(--accent);font-weight:700}
+@media(max-width:650px){.lg-module-grid{grid-template-columns:1fr}}
+
+
+    html{scroll-padding-top:20px}
+    .lg-simulator{margin-bottom:30px}
+    .lg-simulator summary{cursor:pointer;font-weight:750;color:var(--ink)}
+    .lg-sim-fields{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:520px}
+    .lg-simulator output{display:block;margin-top:10px;font-weight:700}
+    </style>
+</head>
+<body class="lg-public">
+<header class="lg-bar"><div class="lg-shell">
+  <span class="lg-brand">Nexa <span>Gestão</span></span>
+  <nav class="lg-site-nav" aria-label="Navegação principal">
+    <a class="lg-nav" href="#solucoes">Ferramentas</a>
+
+  </nav>
+</div></header>
+<main class="lg-shell">
+  <section class="lg-hero">
+    <div>
+      <span class="lg-kicker">Logística · Qualidade · Gestão</span>
+      <h1>Entenda onde a operação perde controle.</h1>
+      <p>Comece pelo estoque: compare o sistema com a contagem física, separe faltas de sobras e investigue antes de ajustar.</p>
+      <div class="lg-actions">
+        <a class="lg-btn" href="#diagnostico">Ver diagnóstico de estoque →</a>
+
+      </div>
+    </div>
+    <div class="lg-case">
+      <span class="lg-kicker">Exemplo ilustrativo</span>
+      <h2>Uma diferença de 8 caixas</h2>
+      <div class="lg-case-row"><span>Saldo no sistema</span><b>100 caixas</b></div>
+      <div class="lg-case-row"><span>Contagem física</span><b>92 caixas</b></div>
+      <div class="lg-case-row lg-case-total"><span>O que falta apurar?</span><b>−8 caixas</b></div>
+    </div>
+  </section>
+<section class="lg-resultado" id="diagnostico" aria-labelledby="lg-resultado">
+  <div class="lg-title"><span class="lg-kicker">02 / Resultado</span><h2 id="lg-resultado">Onde o saldo não bate</h2><p>Diferença = contagem física − saldo do sistema. Sobras e faltas não se compensam entre itens.</p></div>
+  <div class="lg-metrics">
+    <div><span>SKUs divergentes</span><strong>3 de 4</strong></div>
+    <div><span>Faltas</span><strong class="lg-falta">10 <small>caixas</small></strong></div>
+    <div><span>Sobras</span><strong class="lg-sobra">5 <small>caixas</small></strong></div>
+  </div>
+  <div class="lg-table-wrap"><table class="lg-table">
+    <caption class="lg-sr">Conciliação por SKU, unidade: caixas</caption>
+    <thead><tr><th scope="col">SKU e produto</th><th scope="col">Sistema</th><th scope="col">Físico</th><th scope="col">Diferença</th><th scope="col">Resultado</th></tr></thead>
+    <tbody>
+    <tr>
+      <th scope="row"><strong>Caixa organizadora</strong><small>DEMO-01</small></th>
+      <td data-label="Sistema">100</td>
+      <td data-label="Físico">92</td>
+      <td data-label="Diferença">-8</td>
+      <td data-label="Resultado"><span class="lg-chip lg-falta">Falta</span></td>
+    </tr>
+
+    <tr>
+      <th scope="row"><strong>Etiqueta térmica</strong><small>DEMO-02</small></th>
+      <td data-label="Sistema">40</td>
+      <td data-label="Físico">45</td>
+      <td data-label="Diferença">+5</td>
+      <td data-label="Resultado"><span class="lg-chip lg-sobra">Sobra</span></td>
+    </tr>
+
+    <tr>
+      <th scope="row"><strong>Lacre plástico</strong><small>DEMO-03</small></th>
+      <td data-label="Sistema">58</td>
+      <td data-label="Físico">58</td>
+      <td data-label="Diferença">0</td>
+      <td data-label="Resultado"><span class="lg-chip lg-confere">Confere</span></td>
+    </tr>
+
+    <tr>
+      <th scope="row"><strong>Fita de embalagem</strong><small>DEMO-04</small></th>
+      <td data-label="Sistema">25</td>
+      <td data-label="Físico">23</td>
+      <td data-label="Diferença">-2</td>
+      <td data-label="Resultado"><span class="lg-chip lg-falta">Falta</span></td>
+    </tr>
+    </tbody>
+  </table></div>
+  <aside class="lg-evidence"><strong>Divergência encontrada, causa ainda não comprovada.</strong><p>Refaça a contagem, confira se o horário de corte coincide e cruze as entradas, saídas, devoluções e avarias com os documentos. Só ajuste o estoque após validar a evidência.</p></aside>
+</section>
+
+
+    <details class="lg-form-card lg-simulator">
+      <summary>Simular outra contagem de caixas</summary>
+      <p class="lg-hint">Use números fictícios. A conta fica no seu navegador e não registra nem altera nada.</p>
+      <div class="lg-sim-fields">
+        <div><label for="sim-sistema">Saldo no sistema</label><input class="lg-field" id="sim-sistema" type="number" min="0" max="999999" step="1" value="100"></div>
+        <div><label for="sim-fisico">Contagem física</label><input class="lg-field" id="sim-fisico" type="number" min="0" max="999999" step="1" value="92"></div>
+      </div>
+      <div class="lg-actions"><button class="lg-btn" id="sim-calcular" type="button">Calcular diferença</button></div>
+      <output id="sim-resultado" for="sim-sistema sim-fisico" aria-live="polite"></output>
+    </details>
+    <script>
+    (() => {
+      const sistema = document.getElementById('sim-sistema');
+      const fisico = document.getElementById('sim-fisico');
+      const resultado = document.getElementById('sim-resultado');
+      const formatar = new Intl.NumberFormat('pt-BR');
+      document.getElementById('sim-calcular').addEventListener('click', () => {
+        for (const campo of [sistema, fisico]) {
+          if (!campo.value || !campo.validity.valid || !Number.isInteger(campo.valueAsNumber)) {
+            resultado.textContent = 'Informe números inteiros de 0 a 999.999.';
+            campo.focus();
+            return;
+          }
+        }
+        const d = fisico.valueAsNumber - sistema.valueAsNumber;
+        const qtd = formatar.format(Math.abs(d)) + (Math.abs(d) === 1 ? ' caixa' : ' caixas');
+        resultado.textContent = d === 0 ? 'Sem diferença na contagem.' :
+          (d < 0 ? 'Falta de ' : 'Sobra de ') + qtd + '. A causa ainda precisa ser conferida.';
+      });
+    })();
+    </script>
+      <section class="lg-section" id="solucoes" aria-labelledby="lg-titulo-solucoes">
+    <span class="lg-kicker">Ferramentas da plataforma</span>
+    <h2 id="lg-titulo-solucoes">Da divergência ao plano de ação.</h2>
+    <p class="lg-hint">Esta página abre uma demonstração pública. Os módulos gerenciais não estão disponíveis nesta versão.</p>
+    <div class="lg-module-grid">
+      <article><h3>Conciliação de estoque</h3><p>Veja o que falta e o que sobra por SKU. Mantenha a diferença separada da causa.</p><a href="#diagnostico">Experimentar com dados fictícios →</a></article>
+      <article><h3>Qualidade no chão de operação</h3><p>Use 5S, PDCA, 5W2H e análise de causa para orientar a investigação e acompanhar ações.</p></article>
+      <article><h3>Gestão e indicadores</h3><p>Organize processos, indicadores, FMEA, auditorias, produção e desenvolvimento da equipe.</p></article>
+    </div>
+  </section>
+  <section class="lg-next">
+    <div><span class="lg-kicker">Método</span><h2>Medir, investigar e corrigir.</h2><p>Parta da contagem, confira documentos e só feche a causa quando as evidências sustentarem a conclusão.</p></div>
+    <a class="lg-btn" href="#diagnostico">Ver o caso passo a passo</a>
+  </section>
+</main>
+<footer class="lg-shell lg-footer">Nexa Gestão · Logística, qualidade e gestão</footer>
+</body>
+</html>
