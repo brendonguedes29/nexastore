@@ -89,11 +89,47 @@ header .wrap{justify-content:space-between;gap:.65rem}
 .k-table :is(th,td):not(:nth-child(4)){text-align:left}
 .k-table small{display:block}
 @media(max-width:550px){.k-filters{grid-template-columns:repeat(2,minmax(0,1fr))}}
+header .wrap{min-height:49px}
+.module-nav{flex-direction:column}
+.work-layout{display:grid;grid-template-columns:minmax(10rem,12rem) minmax(0,1fr);gap:1.2rem}
+.work-side{border-right:1px solid var(--line);padding-right:.7rem}
+.work-side nav a{color:var(--ink);border:0;border-left:2px solid transparent}
+.work-side nav a[aria-current="page"]{color:var(--action);border-left-color:var(--action);background:#eaf1fb}
+.work-side nav a:hover{color:var(--action)}
+.work-main{min-width:0}
+.work-status{font-size:.78rem;color:var(--muted);margin:.6rem .45rem;line-height:1.35}
+.op-form{padding:.85rem;min-width:0}
+.op-form p{margin:0 0 .65rem;min-width:0}
+.op-form label{display:block}
+.op-form .btn[for]{display:inline-flex}
+.op-form label.btn{width:fit-content}
+.op-form label[for="copia-arquivo"]{display:inline-flex}
+.op-form :is(input:not([type=file]),select){display:block;width:100%;min-width:0;max-width:100%;font:inherit;font-size:16px;min-height:44px;padding:.38rem .45rem;border:1px solid #a5b4c7;border-radius:3px;color:var(--ink);background:#fff}
+.op-form fieldset{min-width:0;margin:.75rem 0;padding:.65rem;border:1px solid var(--line)}
+.op-form legend{font-weight:750}
+.op-pair,.op-item{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.55rem}
+.op-item{grid-template-columns:minmax(0,1.4fr) minmax(0,.7fr) minmax(0,.7fr) auto;align-items:end;margin-bottom:.55rem}
+.op-msg{overflow-wrap:anywhere;color:var(--muted);margin:.4rem 0!important}
+.op-msg[data-error="true"]{color:var(--red);font-weight:700}
+.local-stock{display:block;padding:.55rem .75rem;border-top:1px solid var(--line);color:var(--muted);font-size:.86rem}
+.local-stock dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(10rem,1fr));gap:.5rem;margin:.45rem 0}
+.local-stock :is(dt,dd){margin:0}
+.local-stock dd{color:var(--ink)}
+@media(max-width:730px){.work-layout{grid-template-columns:minmax(0,1fr);gap:.7rem}.work-side{border-right:0;border-bottom:1px solid var(--line);padding:0}.work-side nav a{min-height:40px}.work-status{margin:.4rem .45rem}.op-item{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:460px){.op-pair{grid-template-columns:minmax(0,1fr)}}
 </style>
 </head>
 <body>
-<header><div class="wrap"><span class="brand">Nexa Gestão</span><nav class="module-nav" aria-label="Ferramentas"><a href="#diagnostico" id="nav-conciliacao" aria-current="page">Conciliação</a><a href="#kardex" id="nav-kardex">Kardex</a></nav></div></header>
-<main class="wrap">
+<header><div class="wrap"><span class="brand">Nexa Gestão</span></div></header>
+<main class="wrap work-layout">
+<aside class="work-side"><nav class="module-nav" aria-label="Ferramentas">
+<a href="#diagnostico" id="nav-conciliacao" aria-current="page">Conciliação</a>
+<a href="#nota" id="nav-nota">Dar entrada em nota</a>
+<a href="#devolucao" id="nav-devolucao">Registrar devolução</a>
+<a href="#kardex" id="nav-kardex">Kardex</a>
+<a href="#copia" id="nav-copia">Cópia de trabalho</a>
+</nav><p class="work-status" id="modo-local">Dados fictícios · sessão local</p></aside>
+<div class="work-main">
 <div id="conciliacao-view">
 <section class="title" aria-labelledby="titulo">
 <h1 id="titulo">Conciliação de estoque</h1>
@@ -125,6 +161,7 @@ header .wrap{justify-content:space-between;gap:.65rem}
 <tr><th scope="row">LACRE-03</th><td>58</td><td>58</td><td class="difference">0</td></tr>
 </tbody></table>
 </div>
+<div id="saldo-local" class="local-stock" hidden></div>
 <p id="csv-vazio" hidden>Nenhum SKU para conferir. Importe um CSV ou abra o exemplo.</p>
 <noscript><p>Ative o JavaScript para importar, calcular ou exportar.</p></noscript>
 </section>
@@ -153,6 +190,7 @@ header .wrap{justify-content:space-between;gap:.65rem}
 <input type="file" class="sr-only" accept=".csv,text/csv" id="kardex-arquivo">
 <label class="btn primary" for="kardex-arquivo">Importar movimentos</label>
 <button class="btn" type="button" id="kardex-modelo">Baixar modelo</button>
+<button class="btn" type="button" id="kardex-exportar">Exportar Kardex</button>
 <button class="btn" type="button" id="kardex-exemplo">Ver exemplo</button>
 </div>
 <form id="kardex-filtros" class="k-filters">
@@ -176,11 +214,50 @@ header .wrap{justify-content:space-between;gap:.65rem}
 <div class="lower"><details><summary>Ajuda: como preparar o arquivo</summary>
 <p>Use o modelo e um ID único por movimento. Tipos: <code>entrada</code>, <code>saida</code>, <code>devolucao_entrada</code>, <code>devolucao_saida</code> e <code>saldo_inicial</code>. Situações: <code>registrado</code>, <code>pendente</code> e <code>cancelado</code>.</p>
 <p>Devolução de cliente é entrada; devolução a fornecedor é saída. Os totais incluem cada devolução apenas no seu lado. Pendências e cancelamentos aparecem na lista sem afetar os totais.</p>
-<p>O saldo inicial informado deve representar a abertura do dia, sem incluir movimentos daquele dia. Para ver saldo calculado, selecione um SKU. O cálculo depende de o CSV incluir todos os movimentos desde essa base.</p>
-<p>Sem integração com ERP. A página só lê o que foi importado e não grava nem envia arquivos. Até 1.000 linhas e 256 KB.</p>
+<p>O saldo inicial informado deve representar a abertura do dia, sem incluir movimentos daquele dia. Use a mesma referência documental no CSV e no lançamento local para detectar duplicidades. Para ver saldo calculado, selecione um SKU. O cálculo depende de o CSV incluir todos os movimentos desde essa base.</p>
+<p>Sem integração com ERP. A lista combina o CSV importado e os lançamentos desta sessão. Nenhum arquivo é enviado. Até 1.000 linhas e 256 KB. Exportar Kardex gera um relatório de consulta; para restaurar lançamentos, use Cópia de trabalho.</p>
 </details></div>
 </section>
-</main>
+<section id="nota" hidden aria-labelledby="nota-titulo">
+<section class="title"><h1 id="nota-titulo">Dar entrada em nota</h1><p>Confira todos os itens do documento antes de registrar o recebimento.</p></section>
+<form class="report op-form" id="nota-form" autocomplete="off">
+<p><label for="nota-doc">Chave da NF-e ou identificação da nota</label><input id="nota-doc" required maxlength="100" aria-describedby="nota-help"><small id="nota-help">Chave com 44 dígitos ou emitente, série e número separados por /. Ex.: DEMO/1/101.</small></p>
+<p><label for="nota-data">Data do recebimento</label><input id="nota-data" type="date" required></p>
+<fieldset><legend>Itens recebidos</legend><div id="nota-itens"></div><button type="button" id="nota-add" class="btn">Adicionar item</button></fieldset>
+<div class="op-actions"><button class="btn primary" type="submit">Revisar entrada</button></div>
+<p id="nota-msg" class="op-msg" role="status"></p>
+</form>
+</section>
+<section id="devolucao" hidden aria-labelledby="devolucao-titulo">
+<section class="title"><h1 id="devolucao-titulo">Registrar devolução</h1><p>Informe a saída original e se houve retorno físico ao estoque.</p></section>
+<form class="report op-form" id="devolucao-form" autocomplete="off">
+<div class="op-pair"><p><label for="devolucao-doc">Documento da devolução</label><input id="devolucao-doc" required maxlength="100" aria-describedby="devolucao-help"><small id="devolucao-help">Chave de NF-e ou identificação única. Ex.: DEV-101.</small></p>
+<p><label for="devolucao-original">Referência da nota ou saída original</label><input id="devolucao-original" required maxlength="120"></p></div>
+<div class="op-pair"><p><label for="devolucao-data">Data da devolução</label><input id="devolucao-data" type="date" required></p>
+<p><label for="devolucao-tipo">Efeito no estoque</label><select id="devolucao-tipo" required><option value="">Selecione</option><option value="reentrada">Retorno físico: acrescentar ao saldo local</option><option value="inversao">Inversão ou correção: apenas registrar</option><option value="ja_refletido">Já entrou no saldo: apenas registrar</option></select></p></div>
+<p><label for="devolucao-motivo">Motivo da devolução</label><input id="devolucao-motivo" required maxlength="250" placeholder="Ex.: cliente recusou a entrega"></p>
+<fieldset><legend>Itens da devolução</legend><div id="devolucao-itens"></div><button type="button" id="devolucao-add" class="btn">Adicionar item</button></fieldset>
+<div class="op-actions"><button class="btn primary" type="submit">Revisar devolução</button></div>
+<p id="devolucao-msg" class="op-msg" role="status"></p>
+</form>
+</section>
+<section id="copia" hidden aria-labelledby="copia-titulo">
+<section class="title"><h1 id="copia-titulo">Cópia de trabalho</h1><p>Sem envio ao servidor ou integração com ERP. Salve um arquivo para continuar depois.</p></section>
+<div class="report op-form">
+<button class="btn primary" id="copia-exportar" type="button">Baixar cópia de trabalho</button>
+<input type="file" class="sr-only" accept=".json,application/json" id="copia-arquivo"><label class="btn" for="copia-arquivo">Restaurar cópia</label>
+<button class="btn" id="copia-limpar" type="button">Iniciar sessão vazia</button>
+<p id="copia-msg" class="op-msg" role="status"></p>
+</div>
+</section>
+<dialog id="op-dialog" aria-labelledby="op-titulo">
+<form id="op-confirmar-form">
+<div class="sheet-head"><h2 id="op-titulo">Conferir documento</h2></div>
+<div class="sheet-body"><p id="op-review-doc"></p><ul id="op-review-itens"></ul><p id="op-review-efeito"></p></div>
+<div class="sheet-actions"><button class="btn" id="op-cancelar" type="button">Voltar</button><button class="btn primary" type="submit">Confirmar lançamento</button></div>
+</form>
+</dialog>
+</div></main>
 <dialog id="ficha-dialog" aria-labelledby="ficha-titulo">
 <form id="ficha-form" autocomplete="off">
 <div class="sheet-head"><h2 id="ficha-titulo">Ficha de divergência</h2><button type="button" id="ficha-fechar" class="btn">Fechar</button></div>
@@ -189,14 +266,7 @@ header .wrap{justify-content:space-between;gap:.65rem}
 <label for="ficha-hipotese">Hipótese</label><textarea id="ficha-hipotese" autofocus rows="2" maxlength="400" placeholder="Possível causa, ainda não comprovada"></textarea>
 <label for="ficha-documento">Documento ou evidência</label><input id="ficha-documento" type="text" maxlength="200" placeholder="Ex.: referência da nota ou da recontagem">
 <label for="ficha-causa">Causa confirmada</label><input id="ficha-causa" type="text" maxlength="250" placeholder="Deixe em branco se ainda não houver comprovação">
-<details class="sheet-movement"><summary>Movimentações: nota e devolução</summary>
-<div class="fields"><div><label for="ficha-nota">Entrada da nota</label><select id="ficha-nota"><option value="">Não conferida</option><option value="pendente">Pendente</option><option value="registrada">Registrada</option><option value="nao_aplicavel">Não aplicável</option></select></div>
-<div><label for="ficha-devolucao">Devolução</label><select id="ficha-devolucao"><option value="">Não conferida</option><option value="pendente">Pendente</option><option value="registrada">Registrada</option><option value="nao_aplicavel">Não aplicável</option></select></div></div>
-<small>Uma movimentação registrada não garante que ela entrou no saldo. Confira o reflexo separadamente.</small>
-</details>
-<label for="ficha-sistema-status">Reflexo no sistema de estoque</label>
-<select id="ficha-sistema-status" aria-describedby="ficha-manual"><option value="">Não verificado</option><option value="nao_refletido">Ainda não refletido</option><option value="refletido">Refletido</option></select>
-<small id="ficha-manual">Marcação manual. Esta página não consulta nem altera o sistema de estoque.</small>
+<p id="ficha-movimentos"></p>
 <label for="ficha-acao">Próxima ação</label><input id="ficha-acao" type="text" maxlength="250" placeholder="Ex.: conferir a baixa da saída">
 <small>O registro fica só nesta sessão da página. Exporte para guardar uma cópia de consulta; o relatório exportado não pode ser reimportado.</small>
 </div>
@@ -276,8 +346,8 @@ function parse(csv) {
     return {sku,sistema,fisico,d:fisico-sistema};
   });
 }
-function download(csv, name) {
-  const url = URL.createObjectURL(new Blob(['\uFEFF', csv], {type:'text/csv;charset=utf-8'}));
+function download(csv, name, type='text/csv;charset=utf-8') {
+  const url = URL.createObjectURL(new Blob(['\uFEFF', csv], {type}));
   const link = document.createElement('a');
   link.href = url; link.download = name; document.body.append(link); link.click(); link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
@@ -286,18 +356,16 @@ function quoteText(value) {
   const safe = /^[=+\-@\s\uFEFF＝＋－＠]/u.test(value) ? "'" + value : value;
   return '"' + safe.replace(/"/g, '""') + '"';
 }
-const estados={refletido:'Refletido',nao_refletido:'Ainda não refletido'};
-const movimentos={pendente:'Pendente',registrada:'Registrada',nao_aplicavel:'Não aplicável'};
-const regFields={nota:'ficha-nota',devolucao:'ficha-devolucao',hipotese:'ficha-hipotese',documento:'ficha-documento',causa:'ficha-causa',reflexo:'ficha-sistema-status',acao:'ficha-acao'};
+const regFields={hipotese:'ficha-hipotese',documento:'ficha-documento',causa:'ficha-causa',acao:'ficha-acao'};
 const fichas=new Map();
 function exportRows(rows) {
   const num = n => String(n / 1000).replace('.', ',');
   const hasNotes = rows.some(row => fichas.has(row.sku));
-  const title='sku;sistema;fisico;diferenca;resultado'+(hasNotes?';hipotese;documento_evidencia;causa_confirmada;entrada_nota_manual;devolucao_manual;reflexo_manual;proxima_acao':'');
+  const title='sku;sistema;fisico;diferenca;resultado'+(hasNotes?';hipotese;documento_evidencia;causa_confirmada;proxima_acao':'');
   return title+'\r\n'+rows.map(({sku,sistema,fisico,d}) => {
     const rec=fichas.get(sku)||{};
     const cells=[quoteText(sku),num(sistema),num(fisico),num(d),d<0?'Falta':d>0?'Sobra':'Confere'];
-    if(hasNotes) cells.push(...[rec.hipotese,rec.documento,rec.causa,movimentos[rec.nota]||'Não conferida',movimentos[rec.devolucao]||'Não conferida',estados[rec.reflexo]||'Não verificado',rec.acao].map(value=>quoteText(value||'')));
+    if(hasNotes) cells.push(...[rec.hipotese,rec.documento,rec.causa,rec.acao].map(value=>quoteText(value||'')));
     return cells.join(';');
   }).join('\r\n')+'\r\n';
 }
@@ -321,7 +389,8 @@ function openFicha(row) {
   $('ficha-diferenca').textContent=(row.d<0?'−':'+')+fmt(Math.abs(row.d));
   for(const [key,id] of Object.entries(regFields)) $(id).value=rec[key]||'';
   work.setCustomValidity('');
-  dialog.querySelector('.sheet-movement').open=Boolean(rec.nota||rec.devolucao);
+  const docs=postados.filter(doc=>doc.items.some(item=>item.k===kKey(row.sku)));
+  $('ficha-movimentos').textContent=docs.length?'Lançamentos locais: '+docs.length+'. Consulte as referências no Kardex.':'';
   dialog.showModal();
 }
 function setupRow(th,row) {
@@ -334,15 +403,13 @@ function setupRow(th,row) {
   const rec=fichas.get(row.sku);
   if(rec) {
     const note=document.createElement('small'); note.className='row-status';
-    note.textContent=estados[rec.reflexo] || (rec.causa?'Causa registrada':'Em apuração'); th.append(note);
+    note.textContent=rec.causa?'Causa registrada':'Em apuração'; th.append(note);
   }
 }
 recordForm.addEventListener('submit',event=>{
   event.preventDefault();
   if(!active)return;
   const rec=Object.fromEntries(Object.entries(regFields).map(([key,id])=>[key,$(id).value.trim()]));
-  for (const key of ['nota','devolucao']) if(rec[key]&&!Object.hasOwn(movimentos,rec[key])) return;
-  if(rec.reflexo&&!Object.hasOwn(estados,rec.reflexo)) return;
   if(rec.causa&&!rec.documento){
     work.setCustomValidity('Informe o documento ou a evidência antes de registrar a causa como confirmada.');
     work.reportValidity(); return;
@@ -385,11 +452,16 @@ function show(rows, isExample=false, initial=false) {
   $('total-faltas').textContent=fmt(falta);
   $('total-sobras').textContent=fmt(sobra);
   report(initial?'':isExample?'Exemplo exibido.':rows.length+' SKUs importados.');
+  projections();
 }
 $('csv-modelo').addEventListener('click', () => download(modelo,'modelo-nexa-gestao.csv'));
-$('csv-exemplo').addEventListener('click', () => { if(!discardOK())return; ++request; file.value=''; fichas.clear(); show(parse(modelo),true); });
+$('csv-exemplo').addEventListener('click', () => {
+  if(postados.length){report('Salve a cópia e inicie outra sessão para trocar a base que recebeu lançamentos.',true);return;}
+  if(!discardOK())return;
+  workMode('demo');++request;file.value='';fichas.clear();show(parse(modelo),true);
+});
 $('csv-exportar').addEventListener('click', () => { if(last.length) download(exportRows(last),'conciliacao-nexa-gestao.csv'); });
-$('csv-limpar').addEventListener('click', () => { if(!discardOK())return; ++request; file.value=''; fichas.clear(); clear(); report('Dados removidos da ferramenta.'); file.focus(); });
+$('csv-limpar').addEventListener('click', () => { if(postados.length){report('Salve a cópia e inicie outra sessão para limpar a base usada nos lançamentos.',true);return;} if(!discardOK())return; ++request; file.value=''; fichas.clear(); clear(); report('Dados removidos da ferramenta.'); file.focus(); });
 file.addEventListener('change', async () => {
   const f=file.files[0], ticket=++request;
   if (!f) return;
@@ -403,13 +475,14 @@ file.addEventListener('change', async () => {
     try { csv = new TextDecoder('utf-8',{fatal:true}).decode(bytes); }
     catch { csv = new TextDecoder('windows-1252').decode(bytes); }
     const rows=parse(csv);
+    if(postados.length)throw Error('Esta base recebeu lançamentos. Salve a cópia e inicie outra sessão para substituí-la.');
     if(!discardOK()) { report('Importação cancelada. A conferência atual foi mantida.'); return; }
-    fichas.clear(); show(rows);
+    workMode('trabalho'); fichas.clear(); show(rows);
   } catch (error) {
     if (ticket===request) report(error.message || 'Não foi possível ler o CSV.',true);
   }
 });
-show(last,true,true);
+
 const sistema=$('sim-sistema'), fisico=$('sim-fisico'), saida=$('sim-resultado');
 $('sim-calcular').addEventListener('click', () => {
   for (const element of [sistema,fisico]) {
@@ -422,7 +495,7 @@ $('sim-calcular').addEventListener('click', () => {
     (d<0?'Falta de ':'Sobra de ')+decimal.format(abs)+(abs===1?' caixa.':' caixas.')+' A causa ainda precisa ser conferida.';
 });
 const kCols=['id','data','sku','unidade','tipo','quantidade','situacao','origem','referencia'];
-const kTipos={entrada:'Entrada',saida:'Saída',devolucao_entrada:'Devolução recebida',devolucao_saida:'Devolução enviada',saldo_inicial:'Saldo inicial'};
+const kTipos={devolucao_sem_impacto:'Devolução sem efeito',entrada:'Entrada',saida:'Saída',devolucao_entrada:'Devolução recebida',devolucao_saida:'Devolução enviada',saldo_inicial:'Saldo inicial'};
 const kSituacoes={registrado:'Registrado',pendente:'Pendente',cancelado:'Cancelado'};
 const kExemplo=[
   'MOV-01;2026-12-01;CAIXA-01;cx;saldo_inicial;100;registrado;Contagem de abertura;DEMO-SI',
@@ -463,7 +536,7 @@ function kParse(csv) {
     const data=kDate(val('data')), tipo=kKey(val('tipo')), situacao=kKey(val('situacao')), quantidade=val('quantidade');
     const k=kKey(sku);
     if(!data)fail('use uma data válida, no formato AAAA-MM-DD ou DD/MM/AAAA.');
-    if(!Object.hasOwn(kTipos,tipo)||!Object.hasOwn(kSituacoes,situacao))fail('tipo ou situação desconhecida. Consulte o modelo.');
+    if(tipo==='devolucao_sem_impacto'||!Object.hasOwn(kTipos,tipo)||!Object.hasOwn(kSituacoes,situacao))fail('tipo ou situação desconhecida. Consulte o modelo.');
     if(!/^\d{1,7}([,.]\d{1,3})?$/.test(quantidade))fail('quantidade inválida. Use número não negativo, sem separador de milhar, com até três casas decimais.');
     const [int,frac='']=quantidade.split(/[,.]/);
     const qtd=Number(int)*1000+Number(frac.padEnd(3,'0'));
@@ -485,7 +558,7 @@ function kReport(all,de,ate,sku) {
   const rows=all.filter(r=>(!de||r.data>=de)&&(!ate||r.data<=ate)&&(!sku||r.k===sku));
   const totals=new Map();
   for(const r of rows) {
-    if(r.tipo==='saldo_inicial')continue;
+    if(r.tipo==='saldo_inicial'||r.tipo==='devolucao_sem_impacto')continue;
     if(!totals.has(r.unidade))totals.set(r.unidade,{entrada:0,saida:0,devIn:0,devOut:0,pendente:0,cancelado:0});
     const t=totals.get(r.unidade);
     if(r.situacao!=='registrado'){t[r.situacao]++;continue;}
@@ -504,15 +577,17 @@ function kReport(all,de,ate,sku) {
   }:null;
   return {rows,totals,saldo,rebased};
 }
-const kardex=$('kardex'), navK=$('nav-kardex'), navC=$('nav-conciliacao');
+
 const kDe=$('kardex-de'), kAte=$('kardex-ate'), kSku=$('kardex-sku'), kFile=$('kardex-arquivo'), kStatus=$('kardex-status');
-let kData=kParse(kModelo), kTicket=0, kInitialized=false;
+let kData=kParse(kModelo), kTicket=0;
 function kMsg(text,bad=false){kStatus.dataset.error=String(bad);kStatus.textContent=text;}
 function kElt(tag,text){const n=document.createElement(tag);n.textContent=text;return n;}
 function kRender() {
   const de=kDe.value, ate=kAte.value, sku=kSku.value;
   if(de&&ate&&de>ate){kMsg('A data inicial não pode vir depois da final. Mantive o relatório anterior.',true);return;}
-  const {rows,totals,saldo,rebased}=kReport(kData,de,ate,sku);
+  const {rows,totals,saldo,rebased}=kReport(merged(),de,ate,sku);
+  const original=kReport(kData,de,ate,sku).saldo;
+  movimentosVisiveis=rows; $('kardex-exportar').disabled=!rows.length;
   const tr=document.createDocumentFragment(), tot=document.createDocumentFragment();
   for(const [unid,t] of totals){
     const dl=document.createElement('dl');
@@ -530,6 +605,8 @@ function kRender() {
     const line=document.createElement('tr');
     const ref=kElt('td',r.referencia);
     ref.append(kElt('small',r.origem+' · '+r.id));
+    if(r.original) ref.append(kElt('small','Original: '+r.original));
+    if(r.motivo) ref.append(kElt('small',r.motivo));
     for(const [i,v] of [kDateLabel(r.data),r.sku,kTipos[r.tipo],fmt(r.qtd)+' '+r.unidade,kSituacoes[r.situacao]].entries()){
       const cell=kElt(i===0?'th':'td',v);
       if(i===0)cell.scope='row';
@@ -541,20 +618,28 @@ function kRender() {
   table.replaceChildren(tr);kTotals.replaceChildren(tot);
   kMsg(rows.length?rows.length+' registros no período.':'Nenhum registro encontrado neste recorte.');
   $('kardex-saldo').textContent=saldo?
-    'Saldo pelo arquivo: '+fmt(saldo.abertura)+' '+saldo.base.unidade+' na abertura → '+fmt(saldo.fim)+' '+saldo.base.unidade+' no fechamento. Base informada: '+saldo.base.referencia+' ('+kDateLabel(saldo.base.data)+').':
+    (original&&original.fim!==saldo.fim?'Saldo com lançamentos locais: ':'Saldo pelo arquivo: ')+fmt(saldo.abertura)+' '+saldo.base.unidade+' na abertura → '+fmt(saldo.fim)+' '+saldo.base.unidade+' no fechamento. Base informada: '+saldo.base.referencia+' ('+kDateLabel(saldo.base.data)+').'+(original&&original.fim!==saldo.fim?' Fechamento sem lançamentos locais: '+fmt(original.fim)+' '+saldo.base.unidade+'.':''):
     sku?(rebased?'Saldo não calculado: há outra base inicial no meio do período. Ajuste as datas.':'Saldo não calculado: falta base inicial registrada até o início do período.'):'Selecione um SKU para calcular o saldo quando houver base inicial informada.';
 }
-function kLoad(rows,demo) {
-  kData=rows; $('kardex-origem').textContent=demo?'Exemplo fictício':'CSV importado';
+function kRefresh(expand=false) {
+  const rows=merged(), previous=kSku.value;
   kSku.replaceChildren(kElt('option','Todos os SKUs'));kSku.firstChild.value='';
   const skus=new Map(rows.map(r=>[r.k,r.sku]));
   for(const [id,name] of [...skus].sort((a,b)=>a[1].localeCompare(b[1],'pt-BR'))){const opt=kElt('option',name);opt.value=id;kSku.append(opt);}
-  kDe.value=rows[0].data;kAte.value=rows.at(-1).data;
+  kSku.value=skus.has(previous)?previous:'';
+  if(expand){kDe.value=rows[0]?.data||'';kAte.value=rows.at(-1)?.data||'';}
   kRender();
+}
+function kLoad(rows,demo) {
+  kData=rows;$('kardex-origem').textContent=demo?'Exemplo fictício':'Dados de trabalho';
+  kRefresh(true);
 }
 $('kardex-filtros').addEventListener('submit',event=>{event.preventDefault();kRender();});
 $('kardex-modelo').addEventListener('click',()=>download(kModelo,'modelo-kardex-nexa.csv'));
-$('kardex-exemplo').addEventListener('click',()=>{++kTicket;kLoad(kParse(kModelo),true);});
+$('kardex-exemplo').addEventListener('click',()=>{
+  if(modo!=='demo'&&!discardOK())return;
+  try{workMode('demo');++kTicket;kLoad(kParse(kModelo),true);}catch(err){kMsg(err.message,true);}
+});
 kFile.addEventListener('change',async()=>{
   const f=kFile.files[0],ticket=++kTicket;
   if(!f)return;
@@ -566,19 +651,236 @@ kFile.addEventListener('change',async()=>{
     let text;
     try{text=new TextDecoder('utf-8',{fatal:true}).decode(bytes);}
     catch{text=new TextDecoder('windows-1252').decode(bytes);}
-    kLoad(kParse(text),false);
+    const candidate=kParse(text);
+    for(const d of postados) {
+      if(d.items.some(i=>candidate.some(r=>r.k===i.k&&r.unidade!==i.unidade)))throw Error('Há unidade incompatível com documentos locais. Importe outra base.');
+      if(d.efeito!=='ja_refletido'&&candidate.some(r=>r.tipo!=='saldo_inicial'&&refKey(r.referencia)===d.key))throw Error('O arquivo contém referência já lançada localmente ('+d.doc+'). Importação cancelada para evitar duplicidade.');
+    }
+    if(modo!=='trabalho'&&!discardOK()) return;
+    workMode('trabalho'); kLoad(candidate,false);
   } catch(error){if(ticket===kTicket)kMsg(error.message||'Não foi possível ler o CSV.',true);}
 });
-function selectView(){
-  const showK=location.hash==='#kardex';
-  kardex.hidden=!showK;$('conciliacao-view').hidden=showK;
-  if(showK){
-    navK.setAttribute('aria-current','page');navC.removeAttribute('aria-current');
-    if(!kInitialized){kInitialized=true;kLoad(kData,true);}
-  }else{
-    navC.setAttribute('aria-current','page');navK.removeAttribute('aria-current');
+let modo='demo', postados=[], revisao=null, movimentosVisiveis=[], backupTicket=0;
+const modoNome=()=>modo==='demo'?'Dados fictícios · sessão local':'Dados de trabalho · sessão local';
+const rawQuote=v=>'"'+String(v).replace(/"/g,'""')+'"';
+const numBr=n=>String(n/1000).replace('.',',');
+function txt(value,len,label){
+  if(typeof value!=='string'||!value.trim()||value.trim().length>len||/[\u0000-\u001f\u007f-\u009f]/.test(value))throw Error(label+' inválido ou vazio.');
+  return value.trim();
+}
+function refKey(s){
+  const normal=kKey(s).replace(/\s+/g,'');
+  const digits=normal.replace(/[.\-]/g,'');
+  if(/^\d{44}$/.test(digits)) return digits;
+  const p=normal.split('/');
+  if(p.length===3&&/^\d+$/.test(p[1])&&/^\d+$/.test(p[2]))return [p[0],p[1].replace(/^0+(?=\d)/,''),p[2].replace(/^0+(?=\d)/,'')].join('/');
+  return normal;
+}
+const efeitoTexto={entrada:'Entrada de nota',reentrada:'Retorno físico',inversao:'Inversão, sem entrada',ja_refletido:'Já refletido, sem entrada'};
+function valorQuantidade(v) {
+  if(typeof v!=='string'||!/^\d{1,7}([,.]\d{1,3})?$/.test(v)) throw Error('Use quantidade positiva, sem separador de milhar, com até três decimais.');
+  const [int,frac='']=v.split(/[,.]/);
+  const n=Number(int)*1000+Number(frac.padEnd(3,'0'));
+  if(!n) throw Error('A quantidade deve ser maior que zero.');
+  return n;
+}
+function normalDoc(input,stock,ledger,prior) {
+  if(!input||!['nota','devolucao'].includes(input.kind))throw Error('Tipo de documento inválido.');
+  const kind=input.kind, doc=txt(input.doc,100,'Documento'), key=refKey(doc);
+  const data=kDate(txt(input.data,10,'Data'));
+  if(!data) throw Error('Data inválida.');
+  if(kind==='nota'&&!/^\d{44}$/.test(key)&&!/^([^/]+)\/\d+\/\d+$/.test(key)) throw Error('Informe uma chave NF-e de 44 dígitos ou emitente/série/número.');
+  if(prior.some(m=>m.key===key)) throw Error('Documento já lançado neste trabalho. Nenhum saldo foi alterado.');
+  const efeito=kind==='nota'?'entrada':input.efeito;
+  if(!Object.hasOwn(efeitoTexto,efeito)||kind==='devolucao'&&efeito==='entrada')throw Error('Escolha o efeito da devolução.');
+  if(ledger.some(m=>refKey(m.referencia)===key&&m.tipo!=='saldo_inicial')&&efeito!=='ja_refletido')throw Error('Referência já aparece no Kardex importado. Nada foi lançado. Em devolução, use “Já entrou no saldo” apenas se confirmado.');
+  const original=kind==='devolucao'?txt(input.original,120,'Referência original'):'', motivo=kind==='devolucao'?txt(input.motivo,250,'Motivo'):'';
+  if(original&&refKey(original)===key) throw Error('O documento da devolução precisa ser diferente da referência original.');
+  if(!Array.isArray(input.items)||!input.items.length||input.items.length>100) throw Error('Informe até 100 itens por documento.');
+  const seen=new Set();
+  const items=input.items.map(item=>{
+    if(!item||typeof item!=='object') throw Error('Linha de item inválida.');
+    const sku=txt(item.sku,80,'SKU'),k=kKey(sku);
+    const base=stock.find(r=>kKey(r.sku)===k);
+    if(!base) throw Error('SKU '+sku+' não consta na Conciliação. Importe o estoque antes de lançar.');
+    if(seen.has(k))throw Error('SKU '+sku+' repetido. Consolide a quantidade em uma linha.');
+    seen.add(k);
+    const unidade=kKey(txt(item.unidade,16,'Unidade')),qtd=valorQuantidade(item.quantidade);
+    const units=[...ledger.filter(r=>r.k===k).map(r=>r.unidade),...prior.flatMap(r=>r.items.filter(it=>it.k===k).map(it=>it.unidade))];
+    if(units.some(u=>u!==unidade))throw Error('Unidade diferente da registrada para '+sku+'. Nenhuma linha foi lançada.');
+    if(efeito==='reentrada'){
+      const orig=refKey(original);
+      const outputs=ledger.filter(r=>r.k===k&&r.tipo==='saida'&&r.situacao==='registrado'&&refKey(r.referencia)===orig);
+      if(outputs.some(r=>r.data>data))throw Error('Devolução anterior à saída original do SKU '+sku+'.');
+      const prev=prior.filter(d=>d.efeito==='reentrada'&&refKey(d.original)===orig).flatMap(d=>d.items.filter(i=>i.k===k)).reduce((s,i)=>s+i.qtd,0);
+      if(outputs.length&&prev+qtd>outputs.reduce((s,r)=>s+r.qtd,0))throw Error('Retorno acumulado ultrapassa a saída registrada de '+sku+'.');
+      if(!outputs.length&&prev)throw Error('Já existe retorno físico local de '+sku+' para essa referência. Confira a saída importada antes de registrar outro.');
+    }
+    return {sku:base.sku,k,unidade,qtd};
+  });
+  return {kind,doc,key,data,efeito,original,motivo,items};
+}
+function localRows(docs=postados){
+  return docs.flatMap((doc,i)=>doc.items.map((r,j)=>({...r,
+    id:'LOCAL-'+(i+1)+'-'+(j+1),data:doc.data,
+    tipo:doc.efeito==='entrada'?'entrada':doc.efeito==='reentrada'?'devolucao_entrada':'devolucao_sem_impacto',
+    situacao:'registrado',origem:efeitoTexto[doc.efeito]+' · local',referencia:doc.doc,
+    original:doc.original,motivo:doc.motivo,local:true,line:1001+i
+  })));
+}
+function merged(){
+  return kData.concat(localRows()).sort((a,b)=>a.data.localeCompare(b.data)||a.line-b.line);
+}
+function uiMsg(id,text,error=false){const n=$(id);n.textContent=text;n.dataset.error=String(error);}
+function projections(){
+  const target=$('saldo-local'), data=localRows().filter(r=>signedK(r)!==0);
+  target.replaceChildren();target.hidden=!data.length;
+  if(!data.length)return;
+  target.append(kElt('strong','Saldo projetado com lançamentos locais'));
+  const dl=document.createElement('dl'), sums=new Map();
+  for(const r of data){const prev=sums.get(r.k)||{qty:0,u:r.unidade};prev.qty+=signedK(r);sums.set(r.k,prev);}
+  for(const r of last){
+    const v=sums.get(kKey(r.sku));if(!v)continue;
+    const div=document.createElement('div');
+    div.append(kElt('dt',r.sku),kElt('dd',fmt(r.sistema)+' → '+fmt(r.sistema+v.qty)+' '+v.u));
+    dl.append(div);
+  }
+  target.append(dl,kElt('small','A projeção usa o saldo importado como base. O saldo original e a contagem física acima não foram alterados.'));
+}
+function addLine(kind){
+  const wrap=$(kind+'-itens');if(wrap.children.length>=100)return;
+  const row=document.createElement('div');row.className='op-item';
+  for(const [name,field,max] of [['SKU','sku',80],['Quantidade','quantidade',12],['Unidade','unidade',16]]){
+    const label=kElt('label',name), input=document.createElement('input');
+    input.name=field;input.required=true;input.maxLength=max;
+    if(field==='quantidade')input.inputMode='decimal';
+    label.append(input);row.append(label);
+  }
+  const remove=kElt('button','Remover');remove.type='button';remove.className='btn';
+  remove.addEventListener('click',()=>{if(wrap.children.length>1){row.remove();$(kind+'-add').focus();}});
+  row.append(remove);wrap.append(row);return row;
+}
+function resetForms(){
+  for(const kind of ['nota','devolucao']){
+    $(kind+'-form').reset();$(kind+'-itens').replaceChildren();addLine(kind);
   }
 }
+function readForm(kind){
+  return {kind,doc:$(kind+'-doc').value,data:$(kind+'-data').value,
+    original:kind==='devolucao'?$('devolucao-original').value:'',
+    motivo:kind==='devolucao'?$('devolucao-motivo').value:'',
+    efeito:kind==='devolucao'?$('devolucao-tipo').value:'entrada',
+    items:[...$(kind+'-itens').children].map(row=>Object.fromEntries([...row.querySelectorAll('input')].map(input=>[input.name,input.value])))
+  };
+}
+const opDialog=$('op-dialog');
+for(const kind of ['nota','devolucao']){
+  $(kind+'-add').addEventListener('click',()=>addLine(kind)?.querySelector('input')?.focus());
+  $(kind+'-form').addEventListener('submit',event=>{
+    event.preventDefault();
+    try {
+      const source=readForm(kind), doc=normalDoc(source,last,kData,postados);
+      revisao={source,kind};
+      $('op-review-doc').textContent=doc.doc+' · '+kDateLabel(doc.data)+(doc.original?' · Origem: '+doc.original:'');
+      $('op-review-itens').replaceChildren(...doc.items.map(r=>kElt('li',r.sku+' · '+fmt(r.qtd)+' '+r.unidade)));
+      $('op-review-efeito').textContent=(doc.efeito==='entrada'||doc.efeito==='reentrada')?'O lançamento acrescenta estas quantidades ao saldo projetado. Confirme que todas as quantidades estão na mesma unidade e que os itens ainda não entraram no saldo importado nem no Kardex.':'Registro para auditoria. Não acrescenta nenhuma quantidade ao saldo.';
+      uiMsg(kind+'-msg','');opDialog.showModal();
+    }catch(err){uiMsg(kind+'-msg',err.message,true);}
+  });
+}
+$('op-cancelar').addEventListener('click',()=>opDialog.close());
+$('op-confirmar-form').addEventListener('submit',event=>{
+  event.preventDefault(); if(!revisao)return;
+  const {source,kind}=revisao;
+  try{
+    if(postados.length>=300||postados.reduce((n,r)=>n+r.items.length,0)+source.items.length>3000)throw Error('Limite de lançamentos atingido. Salve uma cópia antes de iniciar outro trabalho.');
+    const doc=normalDoc(source,last,kData,postados);
+    postados=[...postados,doc];revisao=null;opDialog.close();
+    $(kind+'-form').reset();$(kind+'-itens').replaceChildren();addLine(kind);
+    kRefresh(true);projections();
+    uiMsg(kind+'-msg','Documento '+doc.doc+' lançado: '+doc.items.length+' itens no Kardex'+(doc.efeito==='entrada'||doc.efeito==='reentrada'?', com atualização do saldo projetado.':', sem alterar saldo.'));
+  }catch(err){opDialog.close();uiMsg(kind+'-msg',err.message,true);}
+});
+function workMode(next){
+  if(modo===next)return;
+  if(postados.length)throw Error('Há documentos lançados nesta sessão. Salve a cópia de trabalho e inicie outra para não misturar as bases.');
+  modo=next;$('modo-local').textContent=modoNome();
+  fichas.clear();clear();kLoad(next==='demo'?kParse(kModelo):[],next==='demo');
+  if(next==='demo')show(parse(modelo),true,true);
+}
+function exportKardex(){
+  if(!movimentosVisiveis.length)return;
+  const header=kCols.concat(['referencia_original','motivo','efeito_no_saldo']).join(';');
+  const rows=movimentosVisiveis.map(r=>[
+    r.id,r.data,r.sku,r.unidade,kTipos[r.tipo],numBr(r.qtd),kSituacoes[r.situacao],r.origem,r.referencia,r.original||'',r.motivo||'',
+    r.tipo==='devolucao_sem_impacto'?'Sem efeito':r.tipo==='saldo_inicial'?'Base inicial':r.situacao==='registrado'?'Contabilizado':'Fora dos totais'
+  ].map(quoteText).join(';'));
+  download(header+'\r\n'+rows.join('\r\n')+'\r\n','kardex-nexa.csv');
+}
+$('kardex-exportar').addEventListener('click',exportKardex);
+function snapshot(){
+  return {formato:'nexa-trabalho-v1',modo,
+    estoque:'sku;sistema;fisico\r\n'+last.map(r=>[rawQuote(r.sku),numBr(r.sistema),numBr(r.fisico)].join(';')).join('\r\n'),
+    movimentos:kCols.join(';')+'\r\n'+kData.map(r=>[r.id,r.data,r.sku,r.unidade,r.tipo,numBr(r.qtd),r.situacao,r.origem,r.referencia].map(rawQuote).join(';')).join('\r\n'),
+    fichas:[...fichas],documentos:postados.map(r=>({kind:r.kind,doc:r.doc,data:r.data,efeito:r.efeito,original:r.original,motivo:r.motivo,
+      items:r.items.map(i=>({sku:i.sku,unidade:i.unidade,quantidade:numBr(i.qtd)}))
+    }))
+  };
+}
+function validateSnapshot(raw){
+  if(!raw||raw.formato!=='nexa-trabalho-v1'||!['demo','trabalho'].includes(raw.modo)||typeof raw.estoque!=='string'||typeof raw.movimentos!=='string')throw Error('Formato de cópia não reconhecido.');
+  const stock=raw.estoque==='sku;sistema;fisico\r\n'?[]:parse(raw.estoque);
+  const ledger=raw.movimentos===kCols.join(';')+'\r\n'?[]:kParse(raw.movimentos);
+  if(!Array.isArray(raw.documentos)||raw.documentos.length>300||!Array.isArray(raw.fichas)||raw.fichas.length>1000)throw Error('A cópia excede os limites da ferramenta.');
+  const docs=[], notes=new Map();
+  for(const d of raw.documentos)docs.push(normalDoc(d,stock,ledger,docs));
+  if(docs.reduce((n,r)=>n+r.items.length,0)>3000)throw Error('A cópia excede o limite de itens lançados.');
+  const lengths={hipotese:400,documento:200,causa:250,acao:250};
+  for(const pair of raw.fichas){
+    if(!Array.isArray(pair)||pair.length!==2||!stock.some(r=>r.sku===pair[0]&&r.d)||!pair[1]||typeof pair[1]!=='object'||notes.has(pair[0]))throw Error('Ficha inválida na cópia.');
+    const rec={};
+    for(const [k,len] of Object.entries(lengths)){
+      const v=pair[1][k]??'';if(typeof v!=='string'||v.length>len)throw Error('Campo de ficha inválido na cópia.');
+      rec[k]=v.trim();
+    }
+    if(rec.causa&&!rec.documento)throw Error('Ficha com causa sem evidência na cópia.');
+    notes.set(pair[0],rec);
+  }
+  return {stock,ledger,docs,notes,modo:raw.modo};
+}
+$('copia-exportar').addEventListener('click',()=>download(JSON.stringify(snapshot(),null,2),'nexa-copia-trabalho.json','application/json;charset=utf-8'));
+$('copia-arquivo').addEventListener('change',async()=>{
+  const input=$('copia-arquivo'), f=input.files[0], ticket=++backupTicket;input.value='';
+  if(!f)return;
+  try{
+    if(!/\.json$/i.test(f.name)||!f.size||f.size>3*1024*1024)throw Error('Escolha uma cópia .json de até 3 MB.');
+    const data=validateSnapshot(JSON.parse((await f.text()).replace(/^\uFEFF/,'')));
+    if(ticket!==backupTicket)return;
+    if((postados.length||fichas.size)&&!window.confirm('Substituir a sessão atual? Baixe uma cópia antes, se precisar dela.'))return;
+    ++request;++kTicket;modo=data.modo;postados=data.docs;fichas.clear();
+    for(const [key,item] of data.notes)fichas.set(key,item);
+    if(data.stock.length)show(data.stock,modo==='demo',true);else clear();
+    kLoad(data.ledger,modo==='demo');resetForms();projections();$('modo-local').textContent=modoNome();
+    uiMsg('copia-msg','Cópia restaurada: '+postados.length+' documentos locais.');
+  }catch(err){if(ticket===backupTicket)uiMsg('copia-msg',err.message,true);}
+});
+$('copia-limpar').addEventListener('click',()=>{
+  if((postados.length||fichas.size)&&!window.confirm('Iniciar uma sessão vazia? Salve a cópia se quiser manter os lançamentos.'))return;
+  ++request;++kTicket;++backupTicket;modo='trabalho';postados=[];fichas.clear();clear();kLoad([],false);resetForms();projections();
+  $('modo-local').textContent=modoNome();uiMsg('copia-msg','Sessão vazia. Importe as bases de estoque e, se tiver, de movimentos.');
+});
+resetForms();show(last,true,true);
+function selectView(){
+  const pages={diagnostico:['conciliacao-view','nav-conciliacao'],nota:['nota','nav-nota'],devolucao:['devolucao','nav-devolucao'],kardex:['kardex','nav-kardex'],copia:['copia','nav-copia']};
+  const name=location.hash.slice(1);
+  const page=Object.hasOwn(pages,name)?name:'diagnostico';
+  for(const [key,[section,link]] of Object.entries(pages)){
+    $(section).hidden=key!==page;
+    if(key===page)$(link).setAttribute('aria-current','page');else $(link).removeAttribute('aria-current');
+  }
+  if(page==='kardex')kRender();
+}
+kLoad(kData,true);
 window.addEventListener('hashchange',selectView);
 selectView();
 })();
