@@ -1,0 +1,134 @@
+/* Nexa Gestão: grafite, marfim e laranja. Camada visual sobre o painel existente. */
+.gestao-skin {
+  --g-canvas: #f6f3ed;
+  --g-paper: #fffdF9;
+  --g-ink: #282029;
+  --g-muted: #625663;
+  --g-nav: #251c26;
+  --g-nav-muted: #bdb0bb;
+  --g-line: #e3d8d2;
+  --g-citrus: #ff9348;
+  --g-action: #93370d;
+  --g-action-hover: #75290a;
+  --g-tint: #fff0e4;
+  --g-focus: #91370b;
+  --g-shadow: 0 3px 12px #2d161b0b;
+  background: var(--g-canvas);
+  color: var(--g-ink);
+  font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+.gestao-skin .layout > .side {
+  background: var(--g-nav);
+  color: #fcf6fa;
+  border-inline-end: 1px solid #41303d;
+  scrollbar-color: #665361 var(--g-nav);
+  padding: 18px 13px 22px;
+}
+.gestao-skin .side-head { display: flex; align-items: center; justify-content: space-between; gap: .6rem; }
+.gestao-skin .side .brand {
+  display: flex; align-items: center; gap: .55rem; margin: 2px 6px;
+  font-size: 1.09rem; font-weight: 820; letter-spacing: -.045em; white-space: nowrap;
+}
+.gestao-skin .side .brand::before {
+  content: ""; display: inline-block; flex: none; width: 13px; height: 16px;
+  background: var(--g-citrus); border-radius: 2px 7px 2px 2px; transform: skewX(-9deg);
+}
+.gestao-skin .side .brand::after { content: none; }
+.gestao-skin .side .sub { color: var(--g-nav-muted); margin: 4px 6px 16px; font-size: .73rem; }
+.gestao-skin .side .sep { color: var(--g-nav-muted); margin-block: .9rem .25rem; font-size: .64rem; line-height: 1.25; letter-spacing: .07em; }
+.gestao-skin .side .nav a { border-radius: 4px; color: #eee1e9; min-height: 36px; border-inline-start: 2px solid transparent; }
+.gestao-skin .side .nav a:hover { background: #493644; color: #fff; }
+.gestao-skin .side .nav a[aria-current="page"] { background: #4b2f2c; border-inline-start-color: var(--g-citrus); color: #ffe1cb; font-weight: 730; }
+.gestao-skin .quality-menu-toggle { display: none; }
+.gestao-skin .main { min-width: 0; }
+.gestao-skin .global-tools { background: var(--g-canvas); }
+.gestao-skin .main :is(h1,h2,h3) { letter-spacing: -.03em; color: inherit; }
+.gestao-skin .main h1 { font-size: clamp(1.6rem, 3.1vw, 2.15rem); line-height: 1.14; }
+.gestao-skin .main :is(.muted,.helptext) { color: var(--g-muted); }
+.gestao-skin .main > .top:has(h1) { border-bottom: 1px solid var(--g-line); padding-bottom: .85rem; margin-bottom: 1rem; }
+.gestao-skin .company-hero, .gestao-skin .company-context {
+  background: linear-gradient(114deg,#342434 0%,#513238 100%) !important; color: #fff8f1; border: 1px solid #533a49; border-inline-start: 5px solid var(--g-citrus);
+  border-radius: 4px; box-shadow: none;
+}
+.gestao-skin .company-hero { padding: 1.15rem 1.3rem; }
+.gestao-skin .company-hero :is(.muted,small,p), .gestao-skin .company-context :is(small,span) { color: #f3d9cb !important; }
+.gestao-skin .main :is(.card,.module,.side-panel,.data-panel,.clean-list,.compact-table) {
+  background-color: var(--g-paper); border-color: var(--g-line); border-radius: 7px; box-shadow: var(--g-shadow);
+}
+.gestao-skin .main .module:hover { transform: none; box-shadow: var(--g-shadow); }
+.gestao-skin .main .metric-link:hover .card { border-color: #b87b66; }
+.gestao-skin .main .tool-icon, .gestao-skin .main .step { background: #fce6d9; color: #89300b; border-radius: 5px; }
+.gestao-skin .main .tool-icon { border: 1px solid #f2cbb3; }
+.gestao-skin .main .module h3 { font-size: 1.02rem; margin-top: .62rem; }
+.gestao-skin .main .module p { color: var(--g-muted); }
+.gestao-skin .main .btn { border-radius: 4px; box-shadow: none; }
+.gestao-skin .main .btn:not(.alt,.ghost,.danger,.secondary) { background-color: #a83c0c; color: #fff; }
+.gestao-skin .main .btn:not(.alt,.ghost,.danger,.secondary):hover { background-color: var(--g-action-hover); }
+.gestao-skin .main .btn:is(.alt,.ghost,.secondary), .gestao-skin .main .notif-top {
+  color: var(--g-action); background: var(--g-tint); border: 1px solid #ebc9b8;
+}
+.gestao-skin .main .btn:is(.alt,.ghost,.secondary):hover { background: #f9e2d5; }
+.gestao-skin .main label { color: #3e313d; }
+.gestao-skin .main .field { border-color: #a69aa4; border-radius: 4px; color: var(--g-ink); background: #fffefa; font: inherit; }
+.gestao-skin .main .field::placeholder { color: #6e5e6a; }
+.gestao-skin .main .field:focus-visible { outline: 2px solid var(--g-focus); outline-offset: 2px; box-shadow: none; }
+.gestao-skin :is(a,button,input,select,textarea,summary,[tabindex]):focus-visible {
+  outline: 2px solid var(--g-focus); outline-offset: 2px;
+}
+.gestao-skin .side :is(a,button):focus-visible { outline-color: #ffad78; outline-offset: 1px; }
+.gestao-skin .main th { color: #564556; background: #f5eee9; }
+.gestao-skin .main tr :is(th,td) { border-color: var(--g-line); }
+.gestao-skin .main :is(.guided-form,.tool-editor) :is(h2,h3) { line-height: 1.25; }
+.gestao-skin .main :is(.tipbox,.notice:not(.ok)) { border-color: #dfcab9; border-inline-start-color: #a83c0c; background: #fff5e8; }
+.gestao-skin .main .cycle b { background: #fce6d9; color: #82310e; }
+.gestao-skin .main :is(.step-kicker,.v27-kicker) { color: var(--g-action); }
+.gestao-skin .main .text-link, .gestao-skin .main .section-head > a { color: var(--g-action) !important; background: var(--g-tint); }
+.gestao-skin .main :is(.badge,.chip,.v28-status) { box-shadow: none; }
+.gestao-skin #nexa-logistica-workspace {
+  --page: var(--g-canvas); --surface: var(--g-paper); --ink: var(--g-ink);
+  --muted: var(--g-muted); --line: var(--g-line); --action: var(--g-action);
+}
+.gestao-skin #nexa-logistica-workspace .work-side { border-color: var(--g-line); background: #f2ebe5; }
+.gestao-skin #nexa-logistica-workspace .work-side .module-nav a { color: var(--g-ink); }
+.gestao-skin #nexa-logistica-workspace .work-side .module-nav :is(a[aria-current="page"],a:hover) {
+  background: #f9e1d4; color: #722c0e; border-inline-start-color: #b94d1e;
+}
+.gestao-skin #nexa-logistica-workspace :is(.report-head,.local-stock) { background: #f8f1ea; }
+.gestao-skin #nexa-logistica-workspace .report-head small { background: #f6ece4; border-color: var(--g-line); }
+.gestao-skin #nexa-logistica-workspace .op-form fieldset { background: #fbf6f0; border-color: var(--g-line); }
+.gestao-skin #nexa-logistica-workspace thead th { background: #f2e9e2; }
+@media(max-width:1000px) and (min-width:761px) {
+  .gestao-skin .side .brand { font-size: 0; margin: 6px; }
+  .gestao-skin .side .brand::before { width: 18px; height: 22px; }
+  .gestao-skin .side .nav a { justify-content: center; padding-inline: .15rem; }
+}
+@media(max-width:760px) {
+  .gestao-skin .layout { display: block; }
+  .gestao-skin .layout > .side {
+    position: sticky; z-index: 50; top: 0; width: 100%; height: auto; padding: .22rem .72rem;
+    border: 0; border-bottom: 1px solid #493243; overflow: visible;
+  }
+  .gestao-skin .main { width: 100%; max-width: 100%; padding: .83rem .64rem 1.35rem !important; }
+  .gestao-skin .side .brand { font-size: 1.01rem; }
+  .gestao-skin .side .nav span, .gestao-skin .side .sep { display: initial; }
+  .gestao-skin .side .sep { display: block; }
+  .gestao-skin .side .nav { max-height: min(58vh,38rem); overflow: auto; padding: .16rem .14rem; }
+  .gestao-skin .side .nav a { min-height: 43px; }
+  .gestao-skin.has-mobile-nav .quality-menu-toggle {
+    display: inline-flex; align-items: center; justify-content: center; gap: .36rem;
+    min-height: 44px; padding: .28rem .6rem; background: #3d2c39; color: #fff8f2;
+    border: 1px solid #675264; border-radius: 4px; cursor: pointer; font: inherit; font-weight: 720;
+  }
+  .gestao-skin.has-mobile-nav .side .nav:not(.is-open) { display: none; }
+  .gestao-skin .global-tools { position: static; padding-block: .15rem; margin-bottom: .35rem; }
+  .gestao-skin .company-hero { padding: .9rem .75rem; }
+  .gestao-skin .main :is(.top,.panel-head) { flex-wrap: wrap; }
+  .gestao-skin .main #tutorialBox { max-height: 100dvh; overflow: auto; align-items: flex-start !important; }
+  .gestao-skin .main #tutorialBox .lesson-visual { min-height: 0; height: auto; padding: .8rem; }
+  .gestao-skin #nexa-logistica-workspace .work-side { position: static; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gestao-skin *, .gestao-skin *::before, .gestao-skin *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
+/* A regra legada de resumos móveis não se aplica às três métricas do estoque. */
+.gestao-skin #nexa-logistica-workspace .summary { grid-template-columns: repeat(3,minmax(0,1fr)) !important; }
