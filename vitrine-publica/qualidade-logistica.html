@@ -56,11 +56,45 @@ output{display:block;font-weight:700;margin:.5rem 0}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
 .bar input:focus-visible+label{outline:2px solid #1267e8;outline-offset:2px}
 @media(max-width:480px){.wrap{width:calc(100% - 1.25rem)}th,td{font-size:.82rem;padding-inline:.28rem}.bar{padding-inline:.45rem;gap:0 .12rem}.btn{font-size:.85rem;padding-inline:.43rem}.btn.primary{padding-inline:.6rem}.summary dt{font-size:.74rem;min-height:2.2em;display:flex;align-items:center;line-height:1.1}}
+
+.row-action{display:inline-block;margin:.15rem 0 0;padding:0;border:0;background:transparent;color:var(--action);font:inherit;font-size:.79rem;font-weight:700;cursor:pointer;text-decoration:underline;text-underline-offset:.14em;min-height:28px}
+.row-action:hover{text-decoration-thickness:2px}
+.row-status{display:block;color:var(--muted);font-size:.76rem;font-weight:400}
+dialog{width:min(37rem,calc(100% - 1.25rem));max-height:calc(100% - 1.25rem);padding:0;border:1px solid var(--line);border-radius:4px;background:var(--surface);color:var(--ink);box-shadow:0 10px 40px #07142633}
+dialog::backdrop{background:#07142666}
+.sheet-head,.sheet-actions{display:flex;justify-content:space-between;align-items:center;gap:.5rem;padding:.65rem .85rem;border-bottom:1px solid var(--line)}
+.sheet-head h2{overflow-wrap:anywhere}.sheet-actions{justify-content:flex-end;border-bottom:0;border-top:1px solid var(--line)}
+.sheet-body{padding:.8rem .85rem}.sheet-body dl{display:flex;flex-wrap:wrap;gap:.25rem .9rem;margin:0 0 .55rem}
+.sheet-body dl div{display:flex;gap:.35rem}.sheet-body dt{color:var(--muted)}.sheet-body dd{margin:0;font-weight:750}
+.sheet-body label{display:block;margin-top:.45rem}.sheet-body :is(textarea,input,select){display:block;width:100%;min-width:0;margin-top:.15rem;border:1px solid #a5b4c7;border-radius:3px;padding:.45rem;background:#fff;color:inherit;font:inherit;font-size:16px}
+.sheet-body textarea{resize:vertical}.sheet-body select{min-height:42px}.sheet-body small{display:block;margin-top:.55rem}
+header .wrap{justify-content:space-between;gap:.65rem}
+.module-nav{display:flex;gap:.15rem}
+.module-nav a{display:inline-flex;align-items:center;color:#dce7f7;text-decoration:none;border-bottom:2px solid transparent;min-height:44px;padding:.25rem .48rem;font-size:.85rem;font-weight:700}
+.module-nav a:hover{color:#fff;text-decoration:underline}
+.module-nav a[aria-current="page"]{border-bottom-color:#86b5fc;color:#fff}
+.k-filters{display:grid;grid-template-columns:1fr 1fr 1.2fr auto;gap:.45rem;align-items:end;padding:.65rem .75rem;border-bottom:1px solid var(--line)}
+.k-filters>div{min-width:0}.k-filters label{font-size:.83rem}
+.k-filters :is(input,select){display:block;width:100%;min-width:0;max-width:100%;margin-top:.15rem;min-height:44px;border:1px solid #a5b4c7;border-radius:3px;background:#fff;color:var(--ink);font:inherit;font-size:16px;padding:.38rem}
+.k-status{padding:0 .75rem;margin:.25rem 0 .65rem;color:var(--muted);font-size:.86rem;overflow-wrap:anywhere}
+.k-status:empty{display:none}
+.k-status[data-error="true"]{color:var(--red);font-weight:700}
+.k-totals{padding:0 .75rem}
+.k-totals dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.55rem;margin:.2rem 0 .65rem;padding-bottom:.55rem;border-bottom:1px solid var(--line)}
+.k-totals dt{font-size:.81rem;color:var(--muted)}
+.k-totals dd{margin:0;font-weight:750;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.k-totals dd small{display:block;font-weight:400}
+.k-table{min-width:38rem;table-layout:auto}
+.k-table :is(th,td):first-child{width:auto;white-space:nowrap}
+.k-table :is(th,td):not(:nth-child(4)){text-align:left}
+.k-table small{display:block}
+@media(max-width:550px){.k-filters{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 </head>
 <body>
-<header><div class="wrap"><span class="brand">Nexa Gestão</span></div></header>
+<header><div class="wrap"><span class="brand">Nexa Gestão</span><nav class="module-nav" aria-label="Ferramentas"><a href="#diagnostico" id="nav-conciliacao" aria-current="page">Conciliação</a><a href="#kardex" id="nav-kardex">Kardex</a></nav></div></header>
 <main class="wrap">
+<div id="conciliacao-view">
 <section class="title" aria-labelledby="titulo">
 <h1 id="titulo">Conciliação de estoque</h1>
 <p>Compare o saldo do sistema com a contagem física por SKU.</p>
@@ -111,7 +145,64 @@ output{display:block;font-weight:700;margin:.5rem 0}
 <p><strong>5S:</strong> padronize endereços e identificação. <strong>FMEA:</strong> priorize falhas recorrentes pelo risco. São áreas da plataforma, não ferramentas desta página.</p>
 </details>
 </div>
+</div>
+<section id="kardex" aria-labelledby="kardex-titulo" hidden>
+<section class="title"><h1 id="kardex-titulo">Kardex de estoque</h1><p>Confira entradas e saídas por período, SKU e documento.</p></section>
+<section class="report" aria-labelledby="kardex-relatorio">
+<div class="bar" role="group" aria-label="Ações do Kardex">
+<input type="file" class="sr-only" accept=".csv,text/csv" id="kardex-arquivo">
+<label class="btn primary" for="kardex-arquivo">Importar movimentos</label>
+<button class="btn" type="button" id="kardex-modelo">Baixar modelo</button>
+<button class="btn" type="button" id="kardex-exemplo">Ver exemplo</button>
+</div>
+<form id="kardex-filtros" class="k-filters">
+<div><label for="kardex-de">De</label><input id="kardex-de" type="date"></div>
+<div><label for="kardex-ate">Até</label><input id="kardex-ate" type="date"></div>
+<div><label for="kardex-sku">SKU</label><select id="kardex-sku"><option value="">Todos os SKUs</option></select></div>
+<button class="btn" type="submit">Filtrar</button>
+</form>
+<div class="report-head"><h2 id="kardex-relatorio">Movimentações</h2><small id="kardex-origem">Exemplo fictício</small></div>
+<p class="k-status" id="kardex-status" role="status" aria-live="polite"></p>
+<div id="kardex-totais" class="k-totals"></div>
+<p id="kardex-saldo" class="k-status"></p>
+<div class="table-frame" tabindex="0" aria-label="Movimentos por data">
+<table class="k-table">
+<caption class="sr-only">Movimentos com data, SKU, quantidade, situação e documento</caption>
+<thead><tr><th scope="col">Data</th><th scope="col">SKU</th><th scope="col">Movimento</th><th scope="col">Qtd.</th><th scope="col">Situação</th><th scope="col">Referência / origem</th></tr></thead>
+<tbody id="kardex-tabela"></tbody>
+</table>
+</div>
+</section>
+<div class="lower"><details><summary>Ajuda: como preparar o arquivo</summary>
+<p>Use o modelo e um ID único por movimento. Tipos: <code>entrada</code>, <code>saida</code>, <code>devolucao_entrada</code>, <code>devolucao_saida</code> e <code>saldo_inicial</code>. Situações: <code>registrado</code>, <code>pendente</code> e <code>cancelado</code>.</p>
+<p>Devolução de cliente é entrada; devolução a fornecedor é saída. Os totais incluem cada devolução apenas no seu lado. Pendências e cancelamentos aparecem na lista sem afetar os totais.</p>
+<p>O saldo inicial informado deve representar a abertura do dia, sem incluir movimentos daquele dia. Para ver saldo calculado, selecione um SKU. O cálculo depende de o CSV incluir todos os movimentos desde essa base.</p>
+<p>Sem integração com ERP. A página só lê o que foi importado e não grava nem envia arquivos. Até 1.000 linhas e 256 KB.</p>
+</details></div>
+</section>
 </main>
+<dialog id="ficha-dialog" aria-labelledby="ficha-titulo">
+<form id="ficha-form" autocomplete="off">
+<div class="sheet-head"><h2 id="ficha-titulo">Ficha de divergência</h2><button type="button" id="ficha-fechar" class="btn">Fechar</button></div>
+<div class="sheet-body">
+<dl><div><dt>Sistema</dt><dd id="ficha-sistema"></dd></div><div><dt>Físico</dt><dd id="ficha-fisico"></dd></div><div><dt>Diferença</dt><dd id="ficha-diferenca"></dd></div></dl>
+<label for="ficha-hipotese">Hipótese</label><textarea id="ficha-hipotese" autofocus rows="2" maxlength="400" placeholder="Possível causa, ainda não comprovada"></textarea>
+<label for="ficha-documento">Documento ou evidência</label><input id="ficha-documento" type="text" maxlength="200" placeholder="Ex.: referência da nota ou da recontagem">
+<label for="ficha-causa">Causa confirmada</label><input id="ficha-causa" type="text" maxlength="250" placeholder="Deixe em branco se ainda não houver comprovação">
+<details class="sheet-movement"><summary>Movimentações: nota e devolução</summary>
+<div class="fields"><div><label for="ficha-nota">Entrada da nota</label><select id="ficha-nota"><option value="">Não conferida</option><option value="pendente">Pendente</option><option value="registrada">Registrada</option><option value="nao_aplicavel">Não aplicável</option></select></div>
+<div><label for="ficha-devolucao">Devolução</label><select id="ficha-devolucao"><option value="">Não conferida</option><option value="pendente">Pendente</option><option value="registrada">Registrada</option><option value="nao_aplicavel">Não aplicável</option></select></div></div>
+<small>Uma movimentação registrada não garante que ela entrou no saldo. Confira o reflexo separadamente.</small>
+</details>
+<label for="ficha-sistema-status">Reflexo no sistema de estoque</label>
+<select id="ficha-sistema-status" aria-describedby="ficha-manual"><option value="">Não verificado</option><option value="nao_refletido">Ainda não refletido</option><option value="refletido">Refletido</option></select>
+<small id="ficha-manual">Marcação manual. Esta página não consulta nem altera o sistema de estoque.</small>
+<label for="ficha-acao">Próxima ação</label><input id="ficha-acao" type="text" maxlength="250" placeholder="Ex.: conferir a baixa da saída">
+<small>O registro fica só nesta sessão da página. Exporte para guardar uma cópia de consulta; o relatório exportado não pode ser reimportado.</small>
+</div>
+<div class="sheet-actions"><button type="button" id="ficha-cancelar" class="btn">Cancelar</button><button type="submit" class="btn primary">Salvar ficha</button></div>
+</form>
+</dialog>
 <script>
 (() => {
 'use strict';
@@ -119,10 +210,10 @@ const $ = id => document.getElementById(id);
 const decimal = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 3 });
 const fmt = n => decimal.format(n / 1000);
 const modelo = 'sku;sistema;fisico\r\nCAIXA-01;100;92\r\nETIQUETA-02;40;45\r\nLACRE-03;58;58\r\n';
-function readRows(csv, sep) {
+function readRows(csv, sep, maxCols=3) {
   const rows = [];
   let row = [], value = '', state = 'field', line = 1, start = 1;
-  const delimiter = () => { row.push(value.trim()); value = ''; state = 'field'; if (row.length > 3) throw Error('Linha ' + start + ': use só as três colunas do modelo.'); };
+  const delimiter = () => { row.push(value.trim()); value = ''; state = 'field'; if (row.length > maxCols) throw Error('Linha ' + start + ': use só as colunas do modelo.'); };
   const newline = () => {
     delimiter();
     if (row.length > 1 || row[0] !== '') {
@@ -191,36 +282,98 @@ function download(csv, name) {
   link.href = url; link.download = name; document.body.append(link); link.click(); link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
-function quoteSku(sku) {
-  const safe = /^[=+\-@\s\uFEFF＝＋－＠]/u.test(sku) ? "'" + sku : sku;
+function quoteText(value) {
+  const safe = /^[=+\-@\s\uFEFF＝＋－＠]/u.test(value) ? "'" + value : value;
   return '"' + safe.replace(/"/g, '""') + '"';
 }
+const estados={refletido:'Refletido',nao_refletido:'Ainda não refletido'};
+const movimentos={pendente:'Pendente',registrada:'Registrada',nao_aplicavel:'Não aplicável'};
+const regFields={nota:'ficha-nota',devolucao:'ficha-devolucao',hipotese:'ficha-hipotese',documento:'ficha-documento',causa:'ficha-causa',reflexo:'ficha-sistema-status',acao:'ficha-acao'};
+const fichas=new Map();
 function exportRows(rows) {
   const num = n => String(n / 1000).replace('.', ',');
-  return 'sku;sistema;fisico;diferenca;resultado\r\n' + rows.map(({sku,sistema,fisico,d}) =>
-    [quoteSku(sku),num(sistema),num(fisico),num(d),d<0?'Falta':d>0?'Sobra':'Confere'].join(';')
-  ).join('\r\n') + '\r\n';
+  const hasNotes = rows.some(row => fichas.has(row.sku));
+  const title='sku;sistema;fisico;diferenca;resultado'+(hasNotes?';hipotese;documento_evidencia;causa_confirmada;entrada_nota_manual;devolucao_manual;reflexo_manual;proxima_acao':'');
+  return title+'\r\n'+rows.map(({sku,sistema,fisico,d}) => {
+    const rec=fichas.get(sku)||{};
+    const cells=[quoteText(sku),num(sistema),num(fisico),num(d),d<0?'Falta':d>0?'Sobra':'Confere'];
+    if(hasNotes) cells.push(...[rec.hipotese,rec.documento,rec.causa,movimentos[rec.nota]||'Não conferida',movimentos[rec.devolucao]||'Não conferida',estados[rec.reflexo]||'Não verificado',rec.acao].map(value=>quoteText(value||'')));
+    return cells.join(';');
+  }).join('\r\n')+'\r\n';
 }
 const msg = $('csv-msg'), result = $('csv-result'), tabela = $('csv-tabela'), file = $('csv-arquivo');
 const origin=$('csv-origem'), totals=$('csv-resumo'), empty=$('csv-vazio');
 const exportButton=$('csv-exportar'), clearButton=$('csv-limpar');
-let last = parse(modelo), request = 0;
+let last = parse(modelo), request = 0, active=null, isDemo=true;
+const dialog=$('ficha-dialog'), recordForm=$('ficha-form'), work=$('ficha-causa');
+if (typeof dialog.showModal !== 'function') {
+  dialog.hidden=true;
+}
+function discardOK() {
+  return !fichas.size || window.confirm('Substituir a conferência atual? As fichas desta sessão serão removidas. Se precisar delas, cancele e exporte o resultado.');
+}
+function openFicha(row) {
+  const rec=fichas.get(row.sku)||{};
+  active=row;
+  $('ficha-titulo').textContent=row.sku+' · Ficha de divergência';
+  $('ficha-sistema').textContent=fmt(row.sistema);
+  $('ficha-fisico').textContent=fmt(row.fisico);
+  $('ficha-diferenca').textContent=(row.d<0?'−':'+')+fmt(Math.abs(row.d));
+  for(const [key,id] of Object.entries(regFields)) $(id).value=rec[key]||'';
+  work.setCustomValidity('');
+  dialog.querySelector('.sheet-movement').open=Boolean(rec.nota||rec.devolucao);
+  dialog.showModal();
+}
+function setupRow(th,row) {
+  if(!row.d || typeof dialog.showModal !== 'function') return;
+  const control=document.createElement('button');
+  control.type='button'; control.className='row-action';
+  control.textContent='Ficha'; control.setAttribute('aria-label','Ficha de divergência: '+row.sku);
+  control.addEventListener('click',()=>openFicha(row));
+  const line=document.createElement('div'); line.append(control); th.append(line);
+  const rec=fichas.get(row.sku);
+  if(rec) {
+    const note=document.createElement('small'); note.className='row-status';
+    note.textContent=estados[rec.reflexo] || (rec.causa?'Causa registrada':'Em apuração'); th.append(note);
+  }
+}
+recordForm.addEventListener('submit',event=>{
+  event.preventDefault();
+  if(!active)return;
+  const rec=Object.fromEntries(Object.entries(regFields).map(([key,id])=>[key,$(id).value.trim()]));
+  for (const key of ['nota','devolucao']) if(rec[key]&&!Object.hasOwn(movimentos,rec[key])) return;
+  if(rec.reflexo&&!Object.hasOwn(estados,rec.reflexo)) return;
+  if(rec.causa&&!rec.documento){
+    work.setCustomValidity('Informe o documento ou a evidência antes de registrar a causa como confirmada.');
+    work.reportValidity(); return;
+  }
+  const sku=active.sku;
+  if(Object.values(rec).some(Boolean)) fichas.set(sku,rec); else fichas.delete(sku);
+  dialog.close();
+  show(last,isDemo);
+  report(fichas.has(sku)?'Ficha salva nesta sessão.':'Ficha limpa.');
+  [...tabela.querySelectorAll('.row-action')].find(btn=>btn.getAttribute('aria-label')==='Ficha de divergência: '+sku)?.focus();
+});
+for(const id of ['ficha-causa','ficha-documento']) $(id).addEventListener('input',()=>work.setCustomValidity(''));
+for(const id of ['ficha-fechar','ficha-cancelar']) $(id).addEventListener('click',()=>dialog.close());
+dialog.addEventListener('close',()=>{active=null;});
 function report(text, bad=false) { msg.dataset.error = String(bad); msg.textContent = text; }
 function toggleRows(hasRows) {
   result.hidden=!hasRows; totals.hidden=!hasRows; empty.hidden=hasRows;
   exportButton.hidden=!hasRows; clearButton.hidden=!hasRows;
 }
 function clear() { last=[]; tabela.replaceChildren(); origin.textContent=''; toggleRows(false); }
-function show(rows, isExample=false) {
-  clear();
+function show(rows, isExample=false, initial=false) {
+  clear(); isDemo=isExample;
   const list = document.createDocumentFragment();
   let falta=0, sobra=0, divergentes=0;
-  for (const {sku,sistema,fisico,d} of rows) {
+  for (const row of rows) {
+    const {sku,sistema,fisico,d}=row;
     if (d < 0) falta -= d;
     if (d > 0) sobra += d;
     if (d !== 0) divergentes++;
     const tr=document.createElement('tr'), th=document.createElement('th');
-    th.scope='row'; th.className='sku'; th.textContent=sku; tr.append(th);
+    th.scope='row'; th.className='sku'; th.textContent=sku; setupRow(th,row); tr.append(th);
     for (const [i,value] of [fmt(sistema),fmt(fisico),d<0?'−'+fmt(-d):d>0?'+'+fmt(d):'0'].entries()) {
       const td=document.createElement('td'); td.textContent=value; if (i===2) td.className='difference'+(d<0?' shortage':d>0?' surplus':''); tr.append(td);
     }
@@ -231,16 +384,16 @@ function show(rows, isExample=false) {
   $('total-divergentes').textContent=divergentes+' de '+rows.length;
   $('total-faltas').textContent=fmt(falta);
   $('total-sobras').textContent=fmt(sobra);
-  report(isExample?'Exemplo exibido.':rows.length+' SKUs importados.');
+  report(initial?'':isExample?'Exemplo exibido.':rows.length+' SKUs importados.');
 }
 $('csv-modelo').addEventListener('click', () => download(modelo,'modelo-nexa-gestao.csv'));
-$('csv-exemplo').addEventListener('click', () => { ++request; file.value=''; show(parse(modelo),true); });
+$('csv-exemplo').addEventListener('click', () => { if(!discardOK())return; ++request; file.value=''; fichas.clear(); show(parse(modelo),true); });
 $('csv-exportar').addEventListener('click', () => { if(last.length) download(exportRows(last),'conciliacao-nexa-gestao.csv'); });
-$('csv-limpar').addEventListener('click', () => { ++request; file.value=''; clear(); report('Dados removidos da ferramenta.'); file.focus(); });
+$('csv-limpar').addEventListener('click', () => { if(!discardOK())return; ++request; file.value=''; fichas.clear(); clear(); report('Dados removidos da ferramenta.'); file.focus(); });
 file.addEventListener('change', async () => {
   const f=file.files[0], ticket=++request;
   if (!f) return;
-  clear(); file.value='';
+  file.value='';
   if (!/\.csv$/i.test(f.name) || f.size>262144 || !f.size) {report('Escolha um arquivo .csv não vazio de até 256 KB.', true); return;}
   report('Lendo o arquivo…');
   try {
@@ -249,12 +402,14 @@ file.addEventListener('change', async () => {
     let csv;
     try { csv = new TextDecoder('utf-8',{fatal:true}).decode(bytes); }
     catch { csv = new TextDecoder('windows-1252').decode(bytes); }
-    show(parse(csv));
+    const rows=parse(csv);
+    if(!discardOK()) { report('Importação cancelada. A conferência atual foi mantida.'); return; }
+    fichas.clear(); show(rows);
   } catch (error) {
     if (ticket===request) report(error.message || 'Não foi possível ler o CSV.',true);
   }
 });
-toggleRows(true);
+show(last,true,true);
 const sistema=$('sim-sistema'), fisico=$('sim-fisico'), saida=$('sim-resultado');
 $('sim-calcular').addEventListener('click', () => {
   for (const element of [sistema,fisico]) {
@@ -266,6 +421,166 @@ $('sim-calcular').addEventListener('click', () => {
   saida.textContent=d===0?'Sem diferença na contagem.':
     (d<0?'Falta de ':'Sobra de ')+decimal.format(abs)+(abs===1?' caixa.':' caixas.')+' A causa ainda precisa ser conferida.';
 });
+const kCols=['id','data','sku','unidade','tipo','quantidade','situacao','origem','referencia'];
+const kTipos={entrada:'Entrada',saida:'Saída',devolucao_entrada:'Devolução recebida',devolucao_saida:'Devolução enviada',saldo_inicial:'Saldo inicial'};
+const kSituacoes={registrado:'Registrado',pendente:'Pendente',cancelado:'Cancelado'};
+const kExemplo=[
+  'MOV-01;2026-12-01;CAIXA-01;cx;saldo_inicial;100;registrado;Contagem de abertura;DEMO-SI',
+  'MOV-02;2026-12-03;CAIXA-01;cx;entrada;12;registrado;Recebimento;NF-DEMO-001',
+  'MOV-03;2026-12-05;CAIXA-01;cx;saida;20;registrado;Expedição;NF-DEMO-002',
+  'MOV-04;2026-12-07;CAIXA-01;cx;devolucao_entrada;3;registrado;Devoluções;DEV-DEMO-001',
+  'MOV-05;2026-12-08;CAIXA-01;cx;devolucao_saida;3;registrado;Devoluções;DEV-DEMO-002',
+  'MOV-06;2026-12-09;CAIXA-01;cx;saida;5;pendente;Expedição;PED-DEMO-001',
+  'MOV-07;2026-12-10;ETIQUETA-02;un;saida;4;registrado;Expedição;NF-DEMO-003'
+].join('\r\n');
+const kModelo=kCols.join(';')+'\r\n'+kExemplo+'\r\n';
+function kDate(value) {
+  const br=/^(\d{2})\/(\d{2})\/(\d{4})$/.exec(value);
+  const iso=br?br[3]+'-'+br[2]+'-'+br[1]:value;
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(iso)||+iso.slice(0,4)<1900) return '';
+  const date=new Date(iso+'T00:00:00Z');
+  return Number.isFinite(+date)&&date.toISOString().slice(0,10)===iso?iso:'';
+}
+const kDateLabel=iso=>iso.slice(8)+'/'+iso.slice(5,7)+'/'+iso.slice(0,4);
+const kKey=text=>text.normalize('NFC').toLocaleLowerCase('pt-BR');
+function kParse(csv) {
+  csv=csv.replace(/^\uFEFF/,'');
+  const magic=csv.match(/^[ \t]*sep=([;,])[ \t]*(?:\r\n|[\r\n])/i);
+  if(magic)csv=csv.slice(magic[0].length);
+  const header=csv.split(/[\r\n]/).find(line=>line.trim())||'';
+  const rows=readRows(csv,magic?magic[1]:header.includes(';')?';':',',kCols.length);
+  const first=rows.shift();
+  const cols=first?first.row.map(t=>t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')):[];
+  if(cols.length!==kCols.length||!kCols.every(c=>cols.includes(c)))throw Error('Cabeçalho inválido. Baixe o modelo do Kardex e mantenha as nove colunas.');
+  if(!rows.length)throw Error('O CSV de movimentos está vazio.');
+  const ids=new Set(), unidades=new Map(), saldos=new Set();
+  return rows.map(({row,line})=>{
+    const fail=msg=>{throw Error('Linha '+(line+(magic?1:0))+': '+msg);};
+    if(row.length!==kCols.length)fail('faltam colunas. Com separador vírgula, coloque valores como "1,5" entre aspas.');
+    const val=c=>row[cols.indexOf(c)];
+    const safe=(c,n)=>{const t=val(c);if(!t||t.length>n||/[\u0000-\u001f\u007f-\u009f]/.test(t))fail(c+' inválido ou vazio.');return t;};
+    const id=safe('id',70), sku=safe('sku',80), unidade=kKey(safe('unidade',16)), origem=safe('origem',100), referencia=safe('referencia',120);
+    const data=kDate(val('data')), tipo=kKey(val('tipo')), situacao=kKey(val('situacao')), quantidade=val('quantidade');
+    const k=kKey(sku);
+    if(!data)fail('use uma data válida, no formato AAAA-MM-DD ou DD/MM/AAAA.');
+    if(!Object.hasOwn(kTipos,tipo)||!Object.hasOwn(kSituacoes,situacao))fail('tipo ou situação desconhecida. Consulte o modelo.');
+    if(!/^\d{1,7}([,.]\d{1,3})?$/.test(quantidade))fail('quantidade inválida. Use número não negativo, sem separador de milhar, com até três casas decimais.');
+    const [int,frac='']=quantidade.split(/[,.]/);
+    const qtd=Number(int)*1000+Number(frac.padEnd(3,'0'));
+    if(qtd===0&&tipo!=='saldo_inicial')fail('informe uma quantidade maior que zero.');
+    if(ids.has(kKey(id)))fail('ID de movimento repetido: '+id+'. Confira para não somar em dobro.');
+    ids.add(kKey(id));
+    if(unidades.has(k)&&unidades.get(k)!==unidade)fail('SKU '+sku+' tem mais de uma unidade no arquivo. Padronize a unidade antes de importar.');
+    unidades.set(k,unidade);
+    if(tipo==='saldo_inicial'){
+      const chave=JSON.stringify([k,data]);
+      if(situacao==='registrado'&&saldos.has(chave))fail('há mais de um saldo inicial registrado para o mesmo SKU e dia.');
+      if(situacao==='registrado')saldos.add(chave);
+    }
+    return {id,sku,k,unidade,origem,referencia,data,tipo,situacao,qtd,line};
+  }).sort((a,b)=>a.data.localeCompare(b.data)||a.line-b.line);
+}
+const signedK=r=>r.tipo==='entrada'||r.tipo==='devolucao_entrada'?r.qtd:r.tipo==='saida'||r.tipo==='devolucao_saida'?-r.qtd:0;
+function kReport(all,de,ate,sku) {
+  const rows=all.filter(r=>(!de||r.data>=de)&&(!ate||r.data<=ate)&&(!sku||r.k===sku));
+  const totals=new Map();
+  for(const r of rows) {
+    if(r.tipo==='saldo_inicial')continue;
+    if(!totals.has(r.unidade))totals.set(r.unidade,{entrada:0,saida:0,devIn:0,devOut:0,pendente:0,cancelado:0});
+    const t=totals.get(r.unidade);
+    if(r.situacao!=='registrado'){t[r.situacao]++;continue;}
+    if(signedK(r)>0)t.entrada+=r.qtd;else t.saida+=r.qtd;
+    if(r.tipo==='devolucao_entrada')t.devIn+=r.qtd;
+    if(r.tipo==='devolucao_saida')t.devOut+=r.qtd;
+  }
+  const start=de||(rows[0]||{}).data;
+  const end=ate||(rows.at(-1)||{}).data;
+  const base=sku&&start&&end?all.filter(r=>r.k===sku&&r.tipo==='saldo_inicial'&&r.situacao==='registrado'&&r.data<=start).at(-1):null;
+  const rebased=base&&all.some(r=>r.k===sku&&r.tipo==='saldo_inicial'&&r.situacao==='registrado'&&r.data>start&&r.data<=end);
+  const saldo=base&&!rebased?{
+    abertura:base.qtd+all.filter(r=>r.k===sku&&r.situacao==='registrado'&&r.data>=base.data&&r.data<start).reduce((s,r)=>s+signedK(r),0),
+    fim:base.qtd+all.filter(r=>r.k===sku&&r.situacao==='registrado'&&r.data>=base.data&&r.data<=end).reduce((s,r)=>s+signedK(r),0),
+    base
+  }:null;
+  return {rows,totals,saldo,rebased};
+}
+const kardex=$('kardex'), navK=$('nav-kardex'), navC=$('nav-conciliacao');
+const kDe=$('kardex-de'), kAte=$('kardex-ate'), kSku=$('kardex-sku'), kFile=$('kardex-arquivo'), kStatus=$('kardex-status');
+let kData=kParse(kModelo), kTicket=0, kInitialized=false;
+function kMsg(text,bad=false){kStatus.dataset.error=String(bad);kStatus.textContent=text;}
+function kElt(tag,text){const n=document.createElement(tag);n.textContent=text;return n;}
+function kRender() {
+  const de=kDe.value, ate=kAte.value, sku=kSku.value;
+  if(de&&ate&&de>ate){kMsg('A data inicial não pode vir depois da final. Mantive o relatório anterior.',true);return;}
+  const {rows,totals,saldo,rebased}=kReport(kData,de,ate,sku);
+  const tr=document.createDocumentFragment(), tot=document.createDocumentFragment();
+  for(const [unid,t] of totals){
+    const dl=document.createElement('dl');
+    for(const [lbl,value,note] of [
+      ['Entradas · '+unid,fmt(t.entrada),'Inclui '+fmt(t.devIn)+' de devoluções recebidas'],
+      ['Saídas · '+unid,fmt(t.saida),'Inclui '+fmt(t.devOut)+' de devoluções enviadas'],
+      ['Fora dos totais',t.pendente+t.cancelado,t.pendente+' pend. · '+t.cancelado+' canc.']
+    ]){
+      const d=document.createElement('div'), dd=kElt('dd',value);
+      dd.append(kElt('small',note)); d.append(kElt('dt',lbl),dd);dl.append(d);
+    }
+    tot.append(dl);
+  }
+  for(const r of rows){
+    const line=document.createElement('tr');
+    const ref=kElt('td',r.referencia);
+    ref.append(kElt('small',r.origem+' · '+r.id));
+    for(const [i,v] of [kDateLabel(r.data),r.sku,kTipos[r.tipo],fmt(r.qtd)+' '+r.unidade,kSituacoes[r.situacao]].entries()){
+      const cell=kElt(i===0?'th':'td',v);
+      if(i===0)cell.scope='row';
+      line.append(cell);
+    }
+    line.append(ref);tr.append(line);
+  }
+  const table=$('kardex-tabela'), kTotals=$('kardex-totais');
+  table.replaceChildren(tr);kTotals.replaceChildren(tot);
+  kMsg(rows.length?rows.length+' registros no período.':'Nenhum registro encontrado neste recorte.');
+  $('kardex-saldo').textContent=saldo?
+    'Saldo pelo arquivo: '+fmt(saldo.abertura)+' '+saldo.base.unidade+' na abertura → '+fmt(saldo.fim)+' '+saldo.base.unidade+' no fechamento. Base informada: '+saldo.base.referencia+' ('+kDateLabel(saldo.base.data)+').':
+    sku?(rebased?'Saldo não calculado: há outra base inicial no meio do período. Ajuste as datas.':'Saldo não calculado: falta base inicial registrada até o início do período.'):'Selecione um SKU para calcular o saldo quando houver base inicial informada.';
+}
+function kLoad(rows,demo) {
+  kData=rows; $('kardex-origem').textContent=demo?'Exemplo fictício':'CSV importado';
+  kSku.replaceChildren(kElt('option','Todos os SKUs'));kSku.firstChild.value='';
+  const skus=new Map(rows.map(r=>[r.k,r.sku]));
+  for(const [id,name] of [...skus].sort((a,b)=>a[1].localeCompare(b[1],'pt-BR'))){const opt=kElt('option',name);opt.value=id;kSku.append(opt);}
+  kDe.value=rows[0].data;kAte.value=rows.at(-1).data;
+  kRender();
+}
+$('kardex-filtros').addEventListener('submit',event=>{event.preventDefault();kRender();});
+$('kardex-modelo').addEventListener('click',()=>download(kModelo,'modelo-kardex-nexa.csv'));
+$('kardex-exemplo').addEventListener('click',()=>{++kTicket;kLoad(kParse(kModelo),true);});
+kFile.addEventListener('change',async()=>{
+  const f=kFile.files[0],ticket=++kTicket;
+  if(!f)return;
+  kFile.value='';
+  if(!/\.csv$/i.test(f.name)||!f.size||f.size>262144){kMsg('Escolha um CSV de até 256 KB.',true);return;}
+  try {
+    const bytes=await f.arrayBuffer();
+    if(ticket!==kTicket)return;
+    let text;
+    try{text=new TextDecoder('utf-8',{fatal:true}).decode(bytes);}
+    catch{text=new TextDecoder('windows-1252').decode(bytes);}
+    kLoad(kParse(text),false);
+  } catch(error){if(ticket===kTicket)kMsg(error.message||'Não foi possível ler o CSV.',true);}
+});
+function selectView(){
+  const showK=location.hash==='#kardex';
+  kardex.hidden=!showK;$('conciliacao-view').hidden=showK;
+  if(showK){
+    navK.setAttribute('aria-current','page');navC.removeAttribute('aria-current');
+    if(!kInitialized){kInitialized=true;kLoad(kData,true);}
+  }else{
+    navC.setAttribute('aria-current','page');navK.removeAttribute('aria-current');
+  }
+}
+window.addEventListener('hashchange',selectView);
+selectView();
 })();
 </script>
 </body>
