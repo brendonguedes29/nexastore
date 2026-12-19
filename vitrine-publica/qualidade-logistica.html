@@ -5,133 +5,113 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Nexa Gestão | Conciliação de estoque</title>
 <style>
-/* Paleta e componentes do painel Nexa Gestão V31. */
-:root{color-scheme:light;--bg:#f5f7fb;--ink:#0f1d33;--muted:#526078;--nav:#071426;--blue:#1267e8;--line:#e2e9f2;--surface:#fff;--soft:#f6f8fc;--red:#b42318}
+:root{color-scheme:light;--page:#f5f7fb;--surface:#fff;--ink:#0f1d33;--muted:#526078;--nav:#071426;--action:#0e5cc9;--line:#d9e2ef;--red:#a1231c;--green:#087145}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,Arial,sans-serif}
-.wrap{width:min(61rem,calc(100% - 2rem));margin-inline:auto}
+body{margin:0;background:var(--page);color:var(--ink);font:15px/1.5 Inter,Arial,sans-serif}
+.wrap{width:min(68rem,calc(100% - 2rem));margin-inline:auto}
 header{background:var(--nav);color:#fff}
-header .wrap{display:flex;justify-content:space-between;align-items:center;gap:1rem;min-height:56px}
-.brand{font-size:1.12rem;font-weight:800;letter-spacing:-.02em}
-nav a{color:#d4e1f2;font-size:.85rem;font-weight:700;text-decoration:none}
-nav a:hover{text-decoration:underline}
-.page-head{padding-block:clamp(1.25rem,5vw,2rem) 1rem}
-h1{font-size:clamp(1.55rem,4.5vw,2rem);line-height:1.2;letter-spacing:-.025em;margin:0 0 .35rem}
-h2{line-height:1.22;letter-spacing:-.015em;margin:0 0 .35rem;font-size:1.22rem}
-h3{font-size:.95rem;margin:0 0 .2rem}
-p{margin:.3rem 0 .7rem}
-.page-head p,.context,small,.hint{color:var(--muted)}
-.page-head p,.context{margin:.25rem 0 0}
-.summary{background:var(--surface);border:1px solid var(--line);border-radius:12px;margin-bottom:1rem;overflow:hidden}
-.summary-title{display:block;padding:.6rem .9rem;border-bottom:1px solid var(--line);font-size:.8rem;color:var(--muted);font-weight:700;background:var(--soft);margin:0}
-.summary-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:0}
-.summary-grid div{padding:.6rem .95rem}
-.summary-grid div+div{border-left:1px solid var(--line)}
-.summary-grid dt{color:var(--muted);font-size:.79rem}
-.summary-grid dd{margin:.12rem 0 0;font-size:1.5rem;font-weight:790;line-height:1.2;font-variant-numeric:tabular-nums}
-.summary-grid .negative{color:var(--red)}
-.summary-grid dd small{font-size:.72rem;font-weight:600}
-.tools,.areas section{background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 5px 18px #10213b0a}
-.tools{padding:clamp(.85rem,3vw,1.3rem)}
-.btn{font:inherit;font-weight:700;border:1px solid #0f5ed3;border-radius:9px;padding:.52rem .8rem;background:var(--blue);color:#fff;cursor:pointer}
-.btn{min-height:44px}
-.btn.secondary{color:#175bb9;background:#eef4ff;border-color:#cfe0fa}
-.btn:hover{background:#0c56c5;color:#fff}
-.btn.secondary:hover{background:#e1edff;color:#164885}
-:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
-label{font-weight:720;display:block}
-input{max-width:100%;min-width:0;font:inherit;font-size:16px}
-input[type=number]{width:100%;margin-top:.2rem;padding:.55rem;border:1px solid #a5b4c7;border-radius:8px;background:#fff;color:inherit}
-.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
-.file-picker{display:flex;align-items:center;flex-wrap:wrap;gap:.5rem .7rem}
-.file-picker label.btn{display:inline-flex;align-items:center}
-.file-picker input:focus-visible+label{outline:3px solid var(--blue);outline-offset:3px}
-.actions{display:flex;gap:.5rem;flex-wrap:wrap;margin-block:.7rem .25rem}
-.import-block{margin-top:.9rem}
-#csv-msg{font-size:.88rem;margin:.65rem 0 0}
+header .wrap{display:flex;align-items:center;min-height:49px}
+.brand{font-size:1rem;font-weight:790}
+main{padding-block:clamp(1.1rem,4vw,2.1rem)}
+h1{font-size:clamp(1.5rem,4vw,1.9rem);line-height:1.17;letter-spacing:-.02em;margin:0 0 .35rem}
+h2{margin:0;font-size:1.02rem}
+p{margin:.35rem 0}
+.muted,small{color:var(--muted)}
+.title{margin-bottom:1.15rem}
+.title p{color:var(--muted)}
+.report{background:var(--surface);border-block:1px solid var(--line)}
+.bar{display:flex;flex-wrap:wrap;gap:.25rem .55rem;padding:.65rem .75rem;border-bottom:1px solid var(--line);align-items:center}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:.5rem .6rem;border:1px solid transparent;border-radius:3px;background:transparent;color:var(--action);font:inherit;font-weight:700;cursor:pointer}
+.btn:hover{background:#e8f1fe}
+.btn.primary{background:var(--action);color:#fff;border-color:var(--action);padding-inline:.8rem}
+.btn.primary:hover{background:#114b9c}
+.btn[hidden]{display:none}
+:focus-visible{outline:2px solid #1267e8;outline-offset:2px}
+.report-head{padding:.8rem .75rem .7rem;display:flex;align-items:baseline;flex-wrap:wrap;gap:.15rem .55rem}
+#csv-msg{margin:0 .75rem .6rem;overflow-wrap:anywhere;color:var(--muted)}
 #csv-msg:empty{display:none}
-#csv-msg:not(:empty){padding:.6rem .7rem;background:#eef4ff;border:1px solid #dce8fc;border-left:3px solid var(--blue);border-radius:8px;overflow-wrap:anywhere}
-#csv-msg[data-error=true]{background:#fff0ee;border-color:#ffd2cc;border-left-color:var(--red);color:#8f1c14}
-#csv-result:not([hidden]){margin-top:.55rem}
-table{width:100%;border-collapse:collapse;min-width:0}
-:is(th,td){text-align:left;border-bottom:1px solid var(--line);padding:.55rem .65rem;font-size:.88rem}
-thead th{background:var(--soft);color:var(--muted);position:sticky;top:0}
-tbody tr:last-child>*{border-bottom:0}
-.sku{overflow-wrap:anywhere}
-.difference{font-weight:750;white-space:nowrap;font-variant-numeric:tabular-nums}
-.difference.shortage{color:var(--red)}.difference.surplus{color:#087a4c}
-.table-frame{overflow:auto;max-height:22rem;border:1px solid var(--line);border-radius:8px}
-details{border-top:1px solid var(--line);padding-top:.8rem;margin-top:.9rem}
-summary{cursor:pointer;font-weight:750;color:#175bb9}
-.fields,.areas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem}
-.fields{margin-top:.6rem}
-.areas section{padding:.8rem}
-.areas section p{margin:0;color:var(--muted)}
-#solucoes{margin-block:1.25rem}
-#solucoes small{display:block;margin-top:.5rem}
-output{display:block;font-weight:700;margin-top:.5rem}
-footer{color:var(--muted);border-top:1px solid var(--line);padding-block:.55rem 1.2rem;font-size:.8rem}
-@media(max-width:460px){.wrap{width:calc(100% - 1.25rem)}.areas{grid-template-columns:1fr}.summary-grid div{padding:.55rem .45rem}.summary-grid dt{font-size:.74rem;min-height:2.2em;display:flex;align-items:center;line-height:1.1}.summary-grid dd{font-size:1.25rem}.summary-grid dd small{font-size:.65rem}:is(th,td){padding-inline:.25rem;font-size:.8rem}}
+#csv-msg[data-error=true]{color:var(--red);font-weight:700}
+.summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:0 .75rem .75rem;margin:0;max-width:29rem;gap:.3rem}
+[hidden]{display:none!important}
+.summary dt{font-size:.8rem;color:var(--muted)}
+.summary dd{margin:0;font-size:1.12rem;font-weight:750;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.shortage{color:var(--red)}.surplus{color:var(--green)}
+.table-frame{overflow:auto;max-height:27rem}
+table{width:100%;border-collapse:collapse;table-layout:fixed}
+thead th{font-size:.79rem;color:var(--muted);background:#edf2f8;position:sticky;top:0}
+th,td{padding:.55rem .65rem;border-top:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+:is(th,td):first-child{text-align:left;padding-left:.75rem;width:34%}
+:is(th,td):last-child{padding-right:.75rem}
+td.difference{font-weight:740}
+#csv-vazio{color:var(--muted);padding:.75rem;margin:0;border-top:1px solid var(--line)}
+.lower{margin-top:.65rem;border-top:1px solid var(--line)}
+details{border-bottom:1px solid var(--line);padding:.1rem 0 .55rem}
+summary{display:list-item;width:fit-content;cursor:pointer;font-weight:730;color:var(--action);padding:.65rem .35rem .3rem;min-height:42px}
+details p,details small{max-width:70ch}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,12rem));gap:.65rem;margin:.4rem 0 .65rem}
+label{font-weight:700}
+.fields label{display:block}
+input[type=number]{width:100%;margin-top:.2rem;min-height:42px;padding:.45rem;border:1px solid #a5b4c7;border-radius:3px;background:#fff;color:inherit;font:inherit;font-size:16px}
+output{display:block;font-weight:700;margin:.5rem 0}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+.bar input:focus-visible+label{outline:2px solid #1267e8;outline-offset:2px}
+@media(max-width:480px){.wrap{width:calc(100% - 1.25rem)}th,td{font-size:.82rem;padding-inline:.28rem}.bar{padding-inline:.45rem;gap:0 .12rem}.btn{font-size:.85rem;padding-inline:.43rem}.btn.primary{padding-inline:.6rem}.summary dt{font-size:.74rem;min-height:2.2em;display:flex;align-items:center;line-height:1.1}}
 </style>
 </head>
 <body>
-<header><div class="wrap"><span class="brand">Nexa Gestão</span><nav aria-label="Navegação"><a href="#solucoes">5S e FMEA</a></nav></div></header>
+<header><div class="wrap"><span class="brand">Nexa Gestão</span></div></header>
 <main class="wrap">
-<section class="page-head" aria-labelledby="titulo">
+<section class="title" aria-labelledby="titulo">
 <h1 id="titulo">Conciliação de estoque</h1>
 <p>Compare o saldo do sistema com a contagem física por SKU.</p>
 </section>
-<section class="summary" aria-labelledby="resumo">
-<h2 id="resumo" class="summary-title">Exemplo de conferência · 1 SKU</h2>
-<dl class="summary-grid">
-<div><dt>Saldo no sistema</dt><dd>100 <small>caixas</small></dd></div>
-<div><dt>Contagem física</dt><dd>92 <small>caixas</small></dd></div>
-<div><dt>Diferença</dt><dd class="negative">−8 <small>caixas</small></dd></div>
-</dl>
-</section>
-<section class="tools" id="diagnostico" aria-labelledby="titulo-csv">
-<h2 id="titulo-csv">Importar planilha</h2>
-<p class="context">Use um CSV com as colunas <code>sku</code>, <code>sistema</code> e <code>fisico</code>. Informe os saldos na mesma unidade.</p>
-<div class="import-block">
-<div class="file-picker">
-<input class="sr-only" type="file" accept=".csv,text/csv" id="csv-arquivo" aria-describedby="csv-hint">
-<label class="btn" for="csv-arquivo">Escolher CSV</label>
-<small id="csv-hint">Até 1.000 itens e 256 KB. O arquivo não sai do navegador.</small>
+<section class="report" id="diagnostico" aria-labelledby="titulo-relatorio">
+<div class="bar" role="group" aria-label="Ações da conferência">
+<input class="sr-only" type="file" accept=".csv,text/csv" id="csv-arquivo">
+<label class="btn primary" for="csv-arquivo">Importar CSV</label>
+<button class="btn" id="csv-modelo" type="button">Baixar modelo</button>
+<button class="btn" id="csv-exemplo" type="button">Ver exemplo</button>
+<button class="btn" id="csv-exportar" type="button" hidden>Exportar resultado</button>
+<button class="btn" id="csv-limpar" type="button" hidden>Limpar dados</button>
 </div>
-</div>
-<div class="actions">
-<button class="btn secondary" id="csv-modelo" type="button">Baixar modelo</button>
-<button class="btn secondary" id="csv-exemplo" type="button">Ver exemplo</button>
-</div>
+<div class="report-head"><h2 id="titulo-relatorio">Relatório de conferência</h2><small id="csv-origem">Exemplo fictício</small></div>
 <p id="csv-msg" role="status" aria-live="polite"></p>
-<div id="csv-result" hidden>
-<div class="table-frame" tabindex="0" aria-label="Resultado da conciliação">
-<table><thead><tr><th scope="col">SKU</th><th scope="col">Sistema</th><th scope="col">Físico</th><th scope="col">Diferença</th></tr></thead><tbody id="csv-tabela"></tbody></table>
+<dl class="summary" id="csv-resumo" aria-label="Totais da conferência">
+<div><dt>SKUs divergentes</dt><dd id="total-divergentes">2 de 3</dd></div>
+<div><dt>Faltas</dt><dd id="total-faltas" class="shortage">8</dd></div>
+<div><dt>Sobras</dt><dd id="total-sobras" class="surplus">5</dd></div>
+</dl>
+<div class="table-frame" id="csv-result" tabindex="0" aria-label="Resultado por SKU">
+<table>
+<caption class="sr-only">Saldos por SKU; diferença igual ao físico menos o saldo do sistema</caption>
+<thead><tr><th scope="col">SKU</th><th scope="col">Sistema</th><th scope="col">Físico</th><th scope="col">Diferença</th></tr></thead>
+<tbody id="csv-tabela">
+<tr><th scope="row">CAIXA-01</th><td>100</td><td>92</td><td class="difference shortage">−8</td></tr>
+<tr><th scope="row">ETIQUETA-02</th><td>40</td><td>45</td><td class="difference surplus">+5</td></tr>
+<tr><th scope="row">LACRE-03</th><td>58</td><td>58</td><td class="difference">0</td></tr>
+</tbody></table>
 </div>
-<div class="actions"><button class="btn secondary" id="csv-exportar" type="button">Exportar resultado</button><button class="btn secondary" id="csv-limpar" type="button">Limpar dados</button></div>
-</div>
-<noscript>Ative o JavaScript para usar os cálculos e importar o CSV.</noscript>
+<p id="csv-vazio" hidden>Nenhum SKU para conferir. Importe um CSV ou abra o exemplo.</p>
+<noscript><p>Ative o JavaScript para importar, calcular ou exportar.</p></noscript>
+</section>
+<div class="lower" id="solucoes">
 <details class="lg-simulator">
 <summary>Calcular sem planilha</summary>
 <div class="fields">
 <div><label for="sim-sistema">Sistema</label><input id="sim-sistema" type="number" min="0" max="999999" step="1" required value="100"></div>
 <div><label for="sim-fisico">Contagem física</label><input id="sim-fisico" type="number" min="0" max="999999" step="1" required value="92"></div>
 </div>
-<div class="actions"><button class="btn secondary" id="sim-calcular" type="button">Calcular diferença</button></div>
+<button class="btn" id="sim-calcular" type="button">Calcular diferença</button>
 <output id="sim-resultado" for="sim-sistema sim-fisico" aria-live="polite"></output>
 </details>
-</section>
-<aside id="solucoes" aria-labelledby="titulo-solucoes">
-<h2 id="titulo-solucoes">Depois da contagem</h2>
-<p>Confira o horário de corte e os registros de entrada, saída e devolução. Falta e sobra são sinais; não comprovam a causa.</p>
-<div class="areas">
-<section><h3>5S</h3><p>Padronize a localização e a identificação para reduzir erros de contagem.</p></section>
-<section><h3>FMEA</h3><p>Priorize falhas recorrentes pelo risco e defina onde atuar primeiro.</p></section>
+<details>
+<summary>Ajuda: como conferir</summary>
+<p>Importe as colunas <code>sku</code>, <code>sistema</code> e <code>fisico</code> na mesma unidade. Limite: 1.000 itens ou 256 KB. O arquivo não sai do navegador.</p>
+<p>Diferença = físico − sistema. Faltas e sobras não se compensam. Antes de ajustar, confira o horário de corte e os registros de movimentação; o saldo não revela a causa.</p>
+<p><strong>5S:</strong> padronize endereços e identificação. <strong>FMEA:</strong> priorize falhas recorrentes pelo risco. São áreas da plataforma, não ferramentas desta página.</p>
+</details>
 </div>
-<small>5S e FMEA são áreas da plataforma; esta página pública oferece apenas a conciliação.</small>
-</aside>
 </main>
-<footer class="wrap">Nexa Gestão · Logística e qualidade</footer>
 <script>
 (() => {
 'use strict';
@@ -222,10 +202,16 @@ function exportRows(rows) {
   ).join('\r\n') + '\r\n';
 }
 const msg = $('csv-msg'), result = $('csv-result'), tabela = $('csv-tabela'), file = $('csv-arquivo');
-let last = [], request = 0;
+const origin=$('csv-origem'), totals=$('csv-resumo'), empty=$('csv-vazio');
+const exportButton=$('csv-exportar'), clearButton=$('csv-limpar');
+let last = parse(modelo), request = 0;
 function report(text, bad=false) { msg.dataset.error = String(bad); msg.textContent = text; }
-function clear() { last=[]; tabela.replaceChildren(); result.hidden=true; }
-function show(rows) {
+function toggleRows(hasRows) {
+  result.hidden=!hasRows; totals.hidden=!hasRows; empty.hidden=hasRows;
+  exportButton.hidden=!hasRows; clearButton.hidden=!hasRows;
+}
+function clear() { last=[]; tabela.replaceChildren(); origin.textContent=''; toggleRows(false); }
+function show(rows, isExample=false) {
   clear();
   const list = document.createDocumentFragment();
   let falta=0, sobra=0, divergentes=0;
@@ -240,11 +226,15 @@ function show(rows) {
     }
     list.append(tr);
   }
-  tabela.append(list); last=rows; result.hidden=false;
-  report(divergentes+' de '+rows.length+' SKUs divergentes · Faltas: '+fmt(falta)+' · Sobras: '+fmt(sobra)+'. Sem compensação entre itens.');
+  tabela.append(list); last=rows; toggleRows(true);
+  origin.textContent=isExample?'Exemplo fictício':'CSV importado';
+  $('total-divergentes').textContent=divergentes+' de '+rows.length;
+  $('total-faltas').textContent=fmt(falta);
+  $('total-sobras').textContent=fmt(sobra);
+  report(isExample?'Exemplo exibido.':rows.length+' SKUs importados.');
 }
 $('csv-modelo').addEventListener('click', () => download(modelo,'modelo-nexa-gestao.csv'));
-$('csv-exemplo').addEventListener('click', () => { ++request; file.value=''; show(parse(modelo)); });
+$('csv-exemplo').addEventListener('click', () => { ++request; file.value=''; show(parse(modelo),true); });
 $('csv-exportar').addEventListener('click', () => { if(last.length) download(exportRows(last),'conciliacao-nexa-gestao.csv'); });
 $('csv-limpar').addEventListener('click', () => { ++request; file.value=''; clear(); report('Dados removidos da ferramenta.'); file.focus(); });
 file.addEventListener('change', async () => {
@@ -264,6 +254,7 @@ file.addEventListener('change', async () => {
     if (ticket===request) report(error.message || 'Não foi possível ler o CSV.',true);
   }
 });
+toggleRows(true);
 const sistema=$('sim-sistema'), fisico=$('sim-fisico'), saida=$('sim-resultado');
 $('sim-calcular').addEventListener('click', () => {
   for (const element of [sistema,fisico]) {
