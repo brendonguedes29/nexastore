@@ -210,36 +210,3 @@ h1, h2, h3 { font-weight: 730; letter-spacing: -.037em; }
   border-top: 1.5px solid currentColor;
   transform: rotate(-45deg);
 }
-
-/* Acesso ao sistema de estoque, independente da vitrine. */
-.menu-site > .menu-gestao {
-  align-self: center;
-  gap: .45rem;
-  margin-inline-start: auto;
-  padding: .44rem .72rem;
-  color: #124536;
-  background: #e8f4ee;
-  border: 1px solid #bad6c7;
-  border-radius: .35rem;
-  white-space: nowrap;
-}
-.menu-site > .menu-gestao:hover,
-.menu-site > .menu-gestao:focus-visible {
-  color: #0a3629;
-  background: #d9eddf;
-  border-color: #498b73;
-}
-.menu-site > .menu-gestao:focus-visible {
-  outline: 2px solid #0d684c;
-  outline-offset: 2px;
-}
-@media (max-width: 520px) {
-  .menu-site { flex-wrap: wrap; padding-bottom: .4rem; }
-  .menu-site > .menu-gestao {
-    flex: 1 0 100%;
-    justify-content: space-between;
-    min-height: 40px;
-    margin-inline-start: 0;
-    font-size: .84rem;
-  }
-}
