@@ -180,6 +180,16 @@ tbody tr:nth-child(even){background:#f8fafd}
 .k-attachments summary{min-height:0;padding:.22rem 0}
 .k-attachments .btn{display:block;text-align:left;overflow-wrap:anywhere}
 #op-review-anexos{overflow-wrap:anywhere}
+.evidence-scope{margin:.6rem 0;padding:.5rem .65rem;min-width:0;border:1px solid var(--line)}
+.evidence-scope legend{font-weight:750;max-width:100%;overflow-wrap:anywhere}
+.evidence-scope small{margin-top:0}
+.scope-list{max-height:8.5rem;overflow:auto;padding:.1rem .22rem}
+.sheet-body .scope-list label{display:flex;align-items:center;gap:.48rem;min-height:30px;margin:.15rem 0;overflow-wrap:anywhere}
+.sheet-body .scope-list input{width:16px;height:16px;flex:none;margin:0}
+#op-review-error:not(:empty){margin:.6rem 0;color:var(--red);font-weight:700}
+#evidence-image{display:block;max-width:100%;max-height:68vh;margin:auto;object-fit:contain}
+.k-evidence-row{border-left:2px solid var(--line);padding:.35rem .5rem;margin:.26rem 0;overflow-wrap:anywhere}
+.k-evidence-row .btn{display:inline-flex;min-height:33px;font-size:.78rem}
 </style>
 </head>
 <body>
@@ -289,7 +299,7 @@ tbody tr:nth-child(even){background:#f8fafd}
 <fieldset><legend>Itens recebidos</legend><div id="nota-itens"></div><button type="button" id="nota-add" class="btn">Adicionar item</button></fieldset>
 <p class="op-files"><label for="nota-anexos">Documentos anexos <small>(opcional)</small></label>
 <input id="nota-anexos" type="file" multiple accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" aria-describedby="nota-anexos-help">
-<small id="nota-anexos-help">Até 2 PDFs, JPGs ou PNGs de 2 MB cada; 6 MB por sessão. Os arquivos ficam no navegador e entram na cópia de trabalho.</small></p>
+<small id="nota-anexos-help">Até 2 PDFs, JPGs ou PNGs de 2 MB cada; 6 MB por sessão. Vincule cada anexo ao item ou ao documento na revisão. Os arquivos entram na cópia de trabalho.</small></p>
 <div class="op-actions"><button class="btn primary" type="submit">Revisar entrada</button></div>
 <p id="nota-msg" class="op-msg" role="status"></p>
 </form>
@@ -305,7 +315,7 @@ tbody tr:nth-child(even){background:#f8fafd}
 <fieldset><legend>Itens da devolução</legend><div id="devolucao-itens"></div><button type="button" id="devolucao-add" class="btn">Adicionar item</button></fieldset>
 <p class="op-files"><label for="devolucao-anexos">Documentos anexos <small>(opcional)</small></label>
 <input id="devolucao-anexos" type="file" multiple accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" aria-describedby="devolucao-anexos-help">
-<small id="devolucao-anexos-help">Até 2 PDFs, JPGs ou PNGs de 2 MB cada; 6 MB por sessão. Os arquivos ficam no navegador e entram na cópia de trabalho.</small></p>
+<small id="devolucao-anexos-help">Até 2 PDFs, JPGs ou PNGs de 2 MB cada; 6 MB por sessão. Vincule cada anexo ao item ou ao documento na revisão. Os arquivos entram na cópia de trabalho.</small></p>
 <div class="op-actions"><button class="btn primary" type="submit">Revisar devolução</button></div>
 <p id="devolucao-msg" class="op-msg" role="status"></p>
 </form>
@@ -322,7 +332,7 @@ tbody tr:nth-child(even){background:#f8fafd}
 <dialog id="op-dialog" aria-labelledby="op-titulo">
 <form id="op-confirmar-form">
 <div class="sheet-head"><h2 id="op-titulo">Conferir documento</h2></div>
-<div class="sheet-body"><p id="op-review-doc"></p><ul id="op-review-itens"></ul><p id="op-review-anexos"></p><p id="op-review-efeito"></p></div>
+<div class="sheet-body"><p id="op-review-doc"></p><ul id="op-review-itens"></ul><div id="op-review-anexos"></div><p id="op-review-efeito"></p><p id="op-review-error" role="alert"></p></div>
 <div class="sheet-actions"><button class="btn" id="op-cancelar" type="button">Voltar</button><button class="btn primary" type="submit">Confirmar lançamento</button></div>
 </form>
 </dialog>
@@ -341,6 +351,10 @@ tbody tr:nth-child(even){background:#f8fafd}
 </div>
 <div class="sheet-actions"><button type="button" id="ficha-cancelar" class="btn">Cancelar</button><button type="submit" class="btn primary">Salvar ficha</button></div>
 </form>
+</dialog>
+<dialog id="evidence-preview" aria-labelledby="evidence-title">
+<div class="sheet-head"><h2 id="evidence-title">Imagem do anexo</h2><button type="button" id="evidence-close" class="btn">Fechar imagem</button></div>
+<div class="sheet-body"><img id="evidence-image" alt=""></div>
 </dialog>
 <script>
 (() => {
@@ -670,14 +684,17 @@ function kRender() {
     }
     tot.append(dl);
   }
-  const attachmentShown=new Set();
   for(const r of rows){
     const line=document.createElement('tr');
     const ref=kElt('td',r.referencia);
     ref.append(kElt('small',r.origem+' · '+r.id));
     if(r.original) ref.append(kElt('small','Original: '+r.original));
     if(r.motivo) ref.append(kElt('small',r.motivo));
-    if(r.attachments?.length&&!attachmentShown.has(r.docKey)){attachmentShown.add(r.docKey);ref.append(attachmentDisclosure(r.attachments));}
+    const evidence=r.attachments||[];
+    const personal=evidence.filter(f=>f.scope==='itens');
+    const general=evidence.filter(f=>f.scope==='documento');
+    if(personal.length)ref.append(attachmentDisclosure(personal,false));
+    if(general.length)ref.append(attachmentDisclosure(general,true));
     for(const [i,v] of [kDateLabel(r.data),r.sku,kTipos[r.tipo],fmt(r.qtd)+' '+r.unidade,kSituacoes[r.situacao]].entries()){
       const cell=kElt(i===0?'th':'td',v);
       if(i===0)cell.scope='row';
@@ -783,7 +800,7 @@ function binary64(bytes){
   for(let i=0;i<bytes.length;i+=chunk)data+=String.fromCharCode(...bytes.subarray(i,i+chunk));
   return btoa(data);
 }
-function verifyAttachments(fields,prior){
+function verifyAttachments(fields,prior,items,mode='required'){
   if(!Array.isArray(fields)||fields.length>2)throw Error('Anexe no máximo 2 arquivos por documento.');
   let used=prior.reduce((sum,doc)=>sum+(doc.attachments||[]).reduce((n,a)=>n+a.size,0),0);
   const names=new Set();
@@ -797,7 +814,13 @@ function verifyAttachments(fields,prior){
     const kind=verifyFile(name,bytes);
     used+=bytes.length;
     if(used>LIM_ANEXOS)throw Error('Os anexos já ocupam mais de 6 MB nesta sessão. Salve uma cópia e organize os arquivos em outra sessão.');
-    return {name,kind,size:bytes.length,data:field.data};
+    let scope=field.scope, skus=field.skus;
+    if(scope===undefined&&mode==='legacy'){scope='documento';skus=[];}
+    if(scope===undefined&&mode==='draft')return {name,kind,size:bytes.length,data:field.data};
+    if(!['documento','itens'].includes(scope)||!Array.isArray(skus)||skus.length>items.length||
+       (scope==='documento'&&skus.length!==0)||(scope==='itens'&&skus.length===0)||
+       new Set(skus).size!==skus.length||skus.some(s=>!items.some(i=>i.k===s)))throw Error('Vínculo de SKU inválido no anexo '+name+'.');
+    return {name,kind,size:bytes.length,data:field.data,scope,skus};
   });
 }
 async function readAttachments(files){
@@ -820,16 +843,100 @@ function saveAttachment(attachment){
   document.body.append(link);link.click();link.remove();
   setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
-function attachmentDisclosure(files){
+const preview=$('evidence-preview'), previewImg=$('evidence-image');
+let previewURL='';
+function clearPreview(){
+  previewImg.removeAttribute('src');
+  if(previewURL)URL.revokeObjectURL(previewURL);
+  previewURL='';
+}
+preview.addEventListener('close',clearPreview);
+$('evidence-close').addEventListener('click',()=>preview.close());
+function attachmentPreview(file){
+  if(file.kind==='pdf')return;
+  clearPreview();
+  const bytes=Uint8Array.from(atob(file.data),c=>c.charCodeAt(0));
+  previewURL=URL.createObjectURL(new Blob([bytes],{type:fileTypes[file.kind].mime}));
+  $('evidence-title').textContent=file.name;
+  previewImg.alt='Anexo: '+file.name; previewImg.src=previewURL;
+  if(!preview.open)preview.showModal();
+}
+function attachmentControls(container,attachment){
+  if(attachment.kind!=='pdf'){
+    const view=kElt('button','Ver imagem');view.type='button';view.className='btn';
+    view.setAttribute('aria-label','Ver imagem '+attachment.name);
+    view.addEventListener('click',()=>attachmentPreview(attachment));container.append(view);
+  }
+  const button=kElt('button','Baixar arquivo');button.type='button';button.className='btn';
+  button.setAttribute('aria-label','Baixar '+attachment.name);
+  button.addEventListener('click',()=>saveAttachment(attachment));container.append(button);
+}
+function attachmentDisclosure(files,general){
   const box=document.createElement('details');box.className='k-attachments';
-  box.append(kElt('summary','Anexos ('+files.length+')'));
+  box.append(kElt('summary',(general?'Anexos do documento':'Anexos do item')+' ('+files.length+')'));
   for(const f of files){
-    const button=kElt('button','Baixar '+f.name);button.type='button';button.className='btn';
-    button.addEventListener('click',()=>saveAttachment(f));box.append(button);
+    const section=document.createElement('div');section.className='k-evidence-row';
+    section.append(kElt('strong',f.name));attachmentControls(section,f);box.append(section);
   }
   return box;
 }
-function normalDoc(input,stock,ledger,prior) {
+function guessAttachment(file,items){
+  const base=kKey(file.name.replace(/\.[^.]+$/,''));
+  return items.filter(item=>{
+    if(item.k.length<3||!/[\p{L}\p{N}]/u.test(item.k))return false;
+    let idx=base.indexOf(item.k);
+    while(idx>=0){
+      const left=base[idx-1]||'',right=base[idx+item.k.length]||'';
+      if(!/[\p{L}\p{N}]/u.test(left)&&!/[\p{L}\p{N}]/u.test(right))return true;
+      idx=base.indexOf(item.k,idx+1);
+    }
+    return false;
+  });
+}
+function renderEvidenceReview(doc){
+  const target=$('op-review-anexos');target.replaceChildren();
+  $('op-review-error').textContent='';
+  if(!doc.attachments.length){target.append(kElt('p','Sem anexos.'));return;}
+  target.append(kElt('p','Vincule cada anexo a um ou mais SKUs ou marque Documento inteiro.'));
+  for(const file of doc.attachments){
+    const box=document.createElement('fieldset');box.className='evidence-scope';
+    box.append(kElt('legend',file.name));
+    if(file.kind!=='pdf'){
+      const button=kElt('button','Ver imagem');button.type='button';button.className='btn';
+      button.setAttribute('aria-label','Ver imagem '+file.name);
+      button.addEventListener('click',()=>attachmentPreview(file));box.append(button);
+    }
+    const suggested=guessAttachment(file,doc.items);
+    if(suggested.length)box.append(kElt('small','Sugestão pelo nome do arquivo: '+suggested.map(i=>i.sku).join(', ')+'. Confira antes de marcar.'));
+    const list=document.createElement('div');list.className='scope-list';list.tabIndex=0;
+    for(const [display,value] of [['Documento inteiro',''],...doc.items.map(i=>[i.sku,i.k])]){
+      const label=document.createElement('label'), checkbox=document.createElement('input');
+      checkbox.type='checkbox';checkbox.value=value;
+      checkbox.addEventListener('change',()=>{
+        $('op-review-error').textContent='';
+        if(!checkbox.checked)return;
+        for(const other of list.querySelectorAll('input')){
+          if(other!==checkbox&&(!value||!other.value))other.checked=false;
+        }
+      });
+      label.append(checkbox,document.createTextNode(display));list.append(label);
+    }
+    box.append(list);target.append(box);
+  }
+}
+function evidenceFromReview(files){
+  const boxes=[...$('op-review-anexos').querySelectorAll('.evidence-scope')];
+  return files.map((file,i)=>{
+    const selections=[...boxes[i].querySelectorAll('input:checked')];
+    if(!selections.length){
+      boxes[i].querySelector('input').focus();
+      throw Error('Escolha o vínculo do anexo '+file.name+'.');
+    }
+    const documentWide=selections.some(input=>!input.value);
+    return {...file,scope:documentWide?'documento':'itens',skus:documentWide?[]:selections.map(input=>input.value)};
+  });
+}
+function normalDoc(input,stock,ledger,prior,attachmentMode='required') {
   if(!input||!['nota','devolucao'].includes(input.kind))throw Error('Tipo de documento inválido.');
   const kind=input.kind, doc=txt(input.doc,100,'Documento'), key=refKey(doc);
   const data=kDate(txt(input.data,10,'Data'));
@@ -863,14 +970,14 @@ function normalDoc(input,stock,ledger,prior) {
     }
     return {sku:base.sku,k,unidade,qtd};
   });
-  return {kind,doc,key,data,efeito,original,motivo,items,attachments:verifyAttachments(input.attachments??[],prior)};
+  return {kind,doc,key,data,efeito,original,motivo,items,attachments:verifyAttachments(input.attachments??[],prior,items,attachmentMode)};
 }
 function localRows(docs=postados){
   return docs.flatMap((doc,i)=>doc.items.map((r,j)=>({...r,
     id:'LOCAL-'+(i+1)+'-'+(j+1),data:doc.data,
     tipo:doc.efeito==='entrada'?'entrada':doc.efeito==='reentrada'?'devolucao_entrada':'devolucao_sem_impacto',
     situacao:'registrado',origem:efeitoTexto[doc.efeito]+' · local',referencia:doc.doc,
-    original:doc.original,motivo:doc.motivo,attachments:doc.attachments,docKey:doc.key,local:true,line:1001+i
+    original:doc.original,motivo:doc.motivo,attachments:doc.attachments.filter(f=>f.scope==='documento'||f.skus.includes(r.k)),docKey:doc.key,local:true,line:1001+i
   })));
 }
 function merged(){
@@ -928,11 +1035,11 @@ for(const kind of ['nota','devolucao']){
     try {
       source.attachments=await readAttachments([...$(kind+'-anexos').files]);
       if(ticket!==reviewTicket)return;
-      const doc=normalDoc(source,last,kData,postados);
+      const doc=normalDoc(source,last,kData,postados,'draft');
       revisao={source,kind};
       $('op-review-doc').textContent=doc.doc+' · '+kDateLabel(doc.data)+(doc.original?' · Origem: '+doc.original:'');
       $('op-review-itens').replaceChildren(...doc.items.map(r=>kElt('li',r.sku+' · '+fmt(r.qtd)+' '+r.unidade)));
-      $('op-review-anexos').textContent=doc.attachments.length?'Anexos: '+doc.attachments.map(f=>f.name).join(', ')+'.':'Sem anexos.';
+      renderEvidenceReview(doc);
       $('op-review-efeito').textContent=(doc.efeito==='entrada'||doc.efeito==='reentrada')?'O lançamento acrescenta estas quantidades ao saldo projetado. Confirme que todas as quantidades estão na mesma unidade e que os itens ainda não entraram no saldo importado nem no Kardex.':'Registro para auditoria. Não acrescenta nenhuma quantidade ao saldo.';
       uiMsg(kind+'-msg','');opDialog.showModal();
     }catch(err){if(ticket===reviewTicket)uiMsg(kind+'-msg',err.message,true);}
@@ -945,12 +1052,13 @@ $('op-confirmar-form').addEventListener('submit',event=>{
   const {source,kind}=revisao;
   try{
     if(postados.length>=300||postados.reduce((n,r)=>n+r.items.length,0)+source.items.length>3000)throw Error('Limite de lançamentos atingido. Salve uma cópia antes de iniciar outro trabalho.');
-    const doc=normalDoc(source,last,kData,postados);
+    const mapped=evidenceFromReview(source.attachments||[]);
+    const doc=normalDoc({...source,attachments:mapped},last,kData,postados);
     postados=[...postados,doc];revisao=null;opDialog.close();
     $(kind+'-form').reset();$(kind+'-itens').replaceChildren();addLine(kind);
     kRefresh(true);projections();
     uiMsg(kind+'-msg','Documento '+doc.doc+' lançado: '+doc.items.length+' itens no Kardex'+(doc.efeito==='entrada'||doc.efeito==='reentrada'?', com atualização do saldo projetado.':', sem alterar saldo.'));
-  }catch(err){opDialog.close();uiMsg(kind+'-msg',err.message,true);}
+  }catch(err){$('op-review-error').textContent=err.message;}
 });
 function workMode(next){
   if(modo===next)return;
@@ -961,30 +1069,31 @@ function workMode(next){
 }
 function exportKardex(){
   if(!movimentosVisiveis.length)return;
-  const header=kCols.concat(['referencia_original','motivo','efeito_no_saldo']).join(';');
+  const header=kCols.concat(['referencia_original','motivo','efeito_no_saldo','anexos_vinculados']).join(';');
   const rows=movimentosVisiveis.map(r=>[
     r.id,r.data,r.sku,r.unidade,kTipos[r.tipo],numBr(r.qtd),kSituacoes[r.situacao],r.origem,r.referencia,r.original||'',r.motivo||'',
-    r.tipo==='devolucao_sem_impacto'?'Sem efeito':r.tipo==='saldo_inicial'?'Base inicial':r.situacao==='registrado'?'Contabilizado':'Fora dos totais'
+    r.tipo==='devolucao_sem_impacto'?'Sem efeito':r.tipo==='saldo_inicial'?'Base inicial':r.situacao==='registrado'?'Contabilizado':'Fora dos totais',
+    (r.attachments||[]).map(f=>f.name+' ['+(f.scope==='documento'?'documento inteiro':'SKU '+r.sku)+']').join(' | ')
   ].map(quoteText).join(';'));
   download(header+'\r\n'+rows.join('\r\n')+'\r\n','kardex-nexa.csv');
 }
 $('kardex-exportar').addEventListener('click',exportKardex);
 function snapshot(){
-  return {formato:'nexa-trabalho-v1',modo,
+  return {formato:'nexa-trabalho-v2',modo,
     estoque:'sku;sistema;fisico\r\n'+last.map(r=>[rawQuote(r.sku),numBr(r.sistema),numBr(r.fisico)].join(';')).join('\r\n'),
     movimentos:kCols.join(';')+'\r\n'+kData.map(r=>[r.id,r.data,r.sku,r.unidade,r.tipo,numBr(r.qtd),r.situacao,r.origem,r.referencia].map(rawQuote).join(';')).join('\r\n'),
-    fichas:[...fichas],documentos:postados.map(r=>({kind:r.kind,doc:r.doc,data:r.data,efeito:r.efeito,original:r.original,motivo:r.motivo,attachments:r.attachments.map(f=>({name:f.name,data:f.data})),
+    fichas:[...fichas],documentos:postados.map(r=>({kind:r.kind,doc:r.doc,data:r.data,efeito:r.efeito,original:r.original,motivo:r.motivo,attachments:r.attachments.map(f=>({name:f.name,data:f.data,scope:f.scope,skus:f.skus})),
       items:r.items.map(i=>({sku:i.sku,unidade:i.unidade,quantidade:numBr(i.qtd)}))
     }))
   };
 }
 function validateSnapshot(raw){
-  if(!raw||raw.formato!=='nexa-trabalho-v1'||!['demo','trabalho'].includes(raw.modo)||typeof raw.estoque!=='string'||typeof raw.movimentos!=='string')throw Error('Formato de cópia não reconhecido.');
+  if(!raw||!['nexa-trabalho-v1','nexa-trabalho-v2'].includes(raw.formato)||!['demo','trabalho'].includes(raw.modo)||typeof raw.estoque!=='string'||typeof raw.movimentos!=='string')throw Error('Formato de cópia não reconhecido.');
   const stock=raw.estoque==='sku;sistema;fisico\r\n'?[]:parse(raw.estoque);
   const ledger=raw.movimentos===kCols.join(';')+'\r\n'?[]:kParse(raw.movimentos);
   if(!Array.isArray(raw.documentos)||raw.documentos.length>300||!Array.isArray(raw.fichas)||raw.fichas.length>1000)throw Error('A cópia excede os limites da ferramenta.');
   const docs=[], notes=new Map();
-  for(const d of raw.documentos)docs.push(normalDoc(d,stock,ledger,docs));
+  for(const d of raw.documentos)docs.push(normalDoc(d,stock,ledger,docs,raw.formato==='nexa-trabalho-v1'?'legacy':'required'));
   if(docs.reduce((n,r)=>n+r.items.length,0)>3000)throw Error('A cópia excede o limite de itens lançados.');
   const lengths={hipotese:400,documento:200,causa:250,acao:250};
   for(const pair of raw.fichas){
@@ -1003,11 +1112,12 @@ $('copia-exportar').addEventListener('click',()=>download(JSON.stringify(snapsho
 $('copia-arquivo').addEventListener('change',async()=>{
   const input=$('copia-arquivo'), f=input.files[0], ticket=++backupTicket;input.value='';
   if(!f)return;
+  uiMsg('copia-msg','Validando a cópia de trabalho…');
   try{
     if(!/\.json$/i.test(f.name)||!f.size||f.size>12*1024*1024)throw Error('Escolha uma cópia .json de até 12 MB.');
     const data=validateSnapshot(JSON.parse((await f.text()).replace(/^\uFEFF/,'')));
     if(ticket!==backupTicket)return;
-    if((postados.length||fichas.size)&&!window.confirm('Substituir a sessão atual? Baixe uma cópia antes, se precisar dela.'))return;
+    if((postados.length||fichas.size)&&!window.confirm('Substituir a sessão atual? Baixe uma cópia antes, se precisar dela.')){uiMsg('copia-msg','Cópia não restaurada. A sessão atual foi mantida.');return;}
     ++request;++kTicket;++reviewTicket;modo=data.modo;postados=data.docs;fichas.clear();
     for(const [key,item] of data.notes)fichas.set(key,item);
     if(data.stock.length)show(data.stock,modo==='demo',true);else clear();
