@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+{% load static %}<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
@@ -117,9 +117,9 @@
             font-weight:800;
         }
     </style>
-</head>
-<body>
-    <div class="card">
+<link rel="stylesheet" href="{% static 'gestao/pulso.css' %}"></head>
+<body class="pulse-public pulse-choose">
+    <div class="card"><div class="pulse-account-scene"><span class="pulse-scene" aria-hidden="true"><span class="pulse-cloud"></span><span class="pulse-cloud pulse-cloud-two"></span><span class="pulse-bolt"></span><span class="pulse-spark"></span></span><small>NEXA GESTÃO</small></div>
         <h1>Como deseja acessar?</h1>
 
         {% if messages %}
@@ -138,9 +138,9 @@
 
             <div class="divisor"></div>
 
-            <div class="label">Selecione a loja para entrar como consumidor</div>
+            <label class="label" for="access-shop">Selecione a loja para entrar como consumidor</label>
 
-            <select name="slug_loja" required>
+            <select id="access-shop" name="slug_loja" required>
                 <option value="">Selecione uma loja</option>
 
                 {% for tipo, lojas in lojas_por_tipo.items %}
