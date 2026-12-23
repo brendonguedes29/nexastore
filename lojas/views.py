@@ -3,6 +3,7 @@ from decimal import Decimal
 from uuid import uuid4
 
 import json
+import logging
 import urllib.parse
 import urllib.request
 import openpyxl
@@ -20,7 +21,9 @@ from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.models import User
 
 from django.contrib.auth.tokens import default_token_generator
-from django.contrib.auth.forms import SetPasswordForm
+from django.contrib.auth.forms import PasswordResetForm, SetPasswordForm
+from django.contrib.auth.views import PasswordResetConfirmView
+from django.core.validators import MinLengthValidator
 from django.contrib.sites.shortcuts import get_current_site
 
 from django.template.loader import render_to_string
@@ -34,10 +37,12 @@ from dateutil.relativedelta import relativedelta
 from django.db.models.functions import TruncMonth
 from django.db import transaction
 
-from django.urls import reverse
+from django.urls import reverse, reverse_lazy
 from django.core.mail import send_mail
 from django.http import HttpResponse, JsonResponse
 from django.views.decorators.csrf import csrf_exempt
+from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_safe, require_http_methods
 
 from .email_service import enviar_email
 from .marketing_email import enviar_notificacao_produto
@@ -2895,79 +2900,60 @@ def categorias(request):
         "loja": loja,
         "categorias": categorias_lista,
     })
+@never_cache
+@require_http_methods(["GET", "HEAD", "POST"])
 def recuperar_acesso_loja(request):
-    if request.method == "POST":
-        email = request.POST.get("email", "").strip().lower()
+    form = PasswordResetForm(request.POST if request.method == "POST" else None)
+    if request.method == "POST" and form.is_valid():
+        # Mesmo retorno para inexistente, inativo e indisponibilidade de envio.
+        user = next(form.get_users(form.cleaned_data["email"]), None)
+        if user is not None:
+            try:
+                uid = urlsafe_base64_encode(force_bytes(user.pk))
+                token = default_token_generator.make_token(user)
+                caminho = reverse("redefinir_senha_loja", kwargs={"uidb64": uid, "token": token})
+                link = settings.PLATFORM_BASE_URL.rstrip("/") + caminho
+                html_body = render_to_string(
+                    "email/recuperar_senha_loja.html",
+                    {"user": user, "link_recuperacao": link},
+                )
+                enviar_email(user.email, "Recuperação de senha - Nexa Gestão", html_body)
+            except Exception:
+                # Não inclua destinatário, URL, token nem corpo do provedor.
+                logging.getLogger(__name__).warning("recuperacao_gestao_envio_indisponivel")
+        return redirect("recuperar_acesso_enviado")
+    return render(request, "recuperar_acesso_loja.html", {"fase": "solicitar", "form": form})
 
-        if not email:
-            messages.error(request, "Informe o e-mail.")
-            return render(request, "recuperar_acesso_loja.html")
 
-        user = User.objects.filter(email=email).first()
-
-        if not user:
-            messages.error(request, "E-mail não encontrado.")
-            return render(request, "recuperar_acesso_loja.html")
-
-        try:
-            uid = urlsafe_base64_encode(force_bytes(user.pk))
-            token = default_token_generator.make_token(user)
-
-            link = request.build_absolute_uri(
-                reverse("redefinir_senha_loja", kwargs={"uidb64": uid, "token": token})
-            )
-
-            html_body = render_to_string(
-                "email/recuperar_senha_loja.html",
-                {
-                    "user": user,
-                    "link_recuperacao": link,
-                },
-            )
-
-            enviar_email(
-                email,
-                "Recuperação de senha - NexaStore",
-                html_body,
-            )
-
-            messages.success(request, "E-mail enviado com sucesso.")
-            return redirect("login_loja")
-
-        except Exception as e:
-            print("ERRO RECUPERACAO:", e)
-            messages.error(request, "Erro ao enviar e-mail.")
-            return render(request, "recuperar_acesso_loja.html")
-
-    return render(request, "recuperar_acesso_loja.html")
-
+@never_cache
+@require_safe
 def recuperar_acesso_enviado(request):
-    return render(request, "senha/enviado.html")
+    return render(request, "recuperar_acesso_loja.html", {"fase": "enviado"})
 
 
-def redefinir_senha_loja(request, uidb64, token):
-    try:
-        uid = force_str(urlsafe_base64_decode(uidb64))
-        user = User.objects.get(pk=uid)
-    except Exception:
-        user = None
-
-    if not user or not default_token_generator.check_token(user, token):
-        return render(request, "senha/invalido.html")
-
-    if request.method == "POST":
-        form = SetPasswordForm(user, request.POST)
-        if form.is_valid():
-            form.save()
-            return redirect("redefinir_senha_concluida")
-    else:
-        form = SetPasswordForm(user)
-
-    return render(request, "senha/redefinir.html", {"form": form})
+class NovaSenhaGestaoForm(SetPasswordForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        campo = self.fields["new_password1"]
+        campo.validators.append(MinLengthValidator(8))
+        campo.widget.attrs["minlength"] = 8
+        self.fields["new_password2"].widget.attrs["minlength"] = 8
 
 
+# O Django guarda o token na sessão e troca o segmento da URL por set-password.
+redefinir_senha_loja = PasswordResetConfirmView.as_view(
+    template_name="recuperar_acesso_loja.html",
+    form_class=NovaSenhaGestaoForm,
+    success_url=reverse_lazy("redefinir_senha_concluida"),
+    extra_context={"fase": "redefinir"},
+)
+
+
+@never_cache
+@require_safe
 def redefinir_senha_concluida(request):
-    return render(request, "senha/concluido.html")
+    return render(request, "recuperar_acesso_loja.html", {"fase": "concluido"})
+
 
 @login_required
 def excluir_imagem_produto(request, imagem_id):
