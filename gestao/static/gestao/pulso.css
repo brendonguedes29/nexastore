@@ -1,0 +1,130 @@
+/* Nexa Gestão · Pulso. Materiais gráficos decorativos, sem dependências. */
+.pulse-public,.gestao-skin{
+ --p-ink:#27182c;--p-mid:#3e2546;--p-paper:#fbf4e7;--p-line:#e2cdbc;
+ --p-orange:#ffaf69;--p-signal:#fff197;--p-action:#8d310e;--p-action-hover:#692203;
+ --p-cut:polygon(0 0,calc(100% - 16px) 0,100% 16px,100% 100%,0 100%);
+}
+.pulse-public{color:var(--p-ink);background:var(--p-paper);font-family:system-ui,sans-serif}
+.pulse-public :is(a,button,input,select):focus-visible,.gestao-skin :is(a,button,input,select,textarea,summary):focus-visible{outline:3px solid #af541e;outline-offset:3px}
+.pulse-public .btn{background:var(--p-action);color:#fff;border:1px solid var(--p-action);border-radius:0;font-weight:750}
+.pulse-public .btn:hover{background:var(--p-action-hover)}
+.pulse-public :is(h1,h2){letter-spacing:-.055em;line-height:1.04}
+.pulse-public .pulse-scene{display:block;position:absolute;inset:0;pointer-events:none;overflow:hidden;isolation:isolate}
+.pulse-cloud,.pulse-cloud::before,.pulse-cloud::after{background:#ffe1b9;border-radius:99px;position:absolute}
+.pulse-cloud{width:105px;height:25px;left:16%;bottom:25%;opacity:.84;animation:pulse-drift 8s ease-in-out infinite alternate}
+.pulse-cloud::before,.pulse-cloud::after{content:"";bottom:8px}
+.pulse-cloud::before{width:43px;height:36px;left:19px}
+.pulse-cloud::after{width:31px;height:29px;left:51px}
+.pulse-cloud-two{left:67%;bottom:56%;transform:scale(.7);animation:pulse-drift-small 6s ease-in-out -2s infinite alternate;background:#ffd094}
+.pulse-cloud-two::before,.pulse-cloud-two::after{background:#ffd094}
+.pulse-bolt{position:absolute;left:61%;top:22%;width:68px;height:82px;background:var(--p-signal);clip-path:polygon(49% 0,100% 0,65% 39%,93% 36%,17% 100%,41% 55%,0 59%);animation:pulse-bob 3s ease-in-out infinite alternate}
+.pulse-spark{position:absolute;width:29px;height:29px;top:21%;left:42%;background:#ffbe8c;clip-path:polygon(50% 0,60% 36%,100% 50%,60% 62%,50% 100%,38% 61%,0 50%,38% 36%);animation:pulse-sparkle 2.7s ease-in-out infinite alternate}
+@keyframes pulse-drift{from{transform:translateX(-22px)}to{transform:translateX(38px)}}
+@keyframes pulse-drift-small{from{transform:translateX(24px) scale(.7)}to{transform:translateX(-34px) scale(.7)}}
+@keyframes pulse-bob{from{transform:translateY(-5px) rotate(-5deg)}to{transform:translateY(12px) rotate(5deg)}}
+@keyframes pulse-sparkle{from{transform:scale(.8) rotate(-7deg);opacity:.55}to{transform:scale(1.14) rotate(12deg);opacity:1}}
+.pulse-home{background:var(--p-ink);color:#fff5e8}
+.pulse-home .bar{background:#201224;border-bottom:1px solid #724c6f}
+.pulse-home .logo span{color:var(--p-orange)}
+.pulse-home .hero{padding-block:clamp(32px,7vw,87px)}
+.pulse-home .hero-art{position:relative;isolation:isolate;min-width:0}
+.pulse-home .hero-art .pulse-scene{inset:-18px 0 42%;z-index:-1}
+.pulse-home .hero-art .pulse-bolt{left:74%;width:48px;height:65px}
+.pulse-home .hero-motif{animation:pulse-bob 5.6s ease-in-out -1s infinite alternate;max-width:100%}
+.pulse-home .hero :is(.ey,.small){border:0;border-radius:0}
+.pulse-home .hero .ey{color:#ffc597}
+.pulse-home .hero .btn{color:#35212b;background:var(--p-orange);border-color:var(--p-orange);clip-path:var(--p-cut);padding-right:23px}
+.pulse-home .hero .btn:hover{background:#ffd1a8}
+.pulse-home .outline{border-radius:0;border-color:#ffc9a1;color:#fff0e4}
+.pulse-home .outline:hover{background:#56304b}
+.pulse-home .mock,.pulse-home .stat{border-radius:0;border-color:#715172;box-shadow:none}
+.pulse-home .mock{background:#40264b;border-left:4px solid var(--p-orange);clip-path:var(--p-cut)}
+.pulse-home .stat{background:#50305a;color:#fff5ec}
+.pulse-home .sec.light{background:var(--p-paper);color:var(--p-ink)}
+.pulse-home .sec .grid,.pulse-home .sec.light .grid{gap:0}
+.pulse-home .sec :is(.card,.grid .card),.pulse-home .sec.light :is(.card,.grid .card){
+ border-radius:0;box-shadow:none;background:transparent;border:0;border-top:1px solid currentColor;padding-block:19px;
+}
+.pulse-home .sec.light .card{border-top-color:#ccb0a1}
+.pulse-home .sec:not(.light) .card{border-top-color:#715172}
+.pulse-home .cta{background:#3c2347;border-top:1px solid #745673}
+.pulse-login .wrap{min-height:100svh}
+.pulse-login .hero,.pulse-account-scene{position:relative;isolation:isolate;color:#fff5e8;background:#402443;overflow:hidden}
+.pulse-login .hero> :not(.pulse-scene){position:relative;z-index:1}
+.pulse-login .hero .pulse-scene{inset:auto 2% 3% 10%;height:38%;max-height:230px;z-index:0}
+.pulse-login .hero .pulse-scene .pulse-bolt{left:64%}
+.pulse-login .hero h1{max-width:16ch}
+.pulse-login .hero .brand,.pulse-login .hero p,.pulse-login .hero .brand small{color:#fff0e6}
+.pulse-login .hero .chips{display:none}
+.pulse-login .login,.pulse-login .box{color:var(--p-ink);background:var(--p-paper)}
+.pulse-login .box,.pulse-signup .box,.pulse-choose .card{border-radius:0;box-shadow:none;background:#fffaf1;color:var(--p-ink);border:1px solid var(--p-line)}
+.pulse-login .box{border-left:4px solid #dd8046}
+.pulse-public :is(.back,.foot a,.voltar,.help a){color:var(--p-action)!important}
+.pulse-login :is(.muted,.help),.pulse-signup :is(.hint,.sub,.foot),.pulse-choose :is(.obs,.label){color:#665057}
+.pulse-login .field,.pulse-signup input,.pulse-choose select{color:var(--p-ink);background:#fffdf8;border-radius:0;border:1px solid #ae968e}
+.pulse-public :is(.error,.err,.erro){color:#8b1a24;background:#ffe8e3;border-color:#d7968f;border-radius:0}
+.pulse-login .btn.secondary{color:var(--p-action);border-color:#bd8173;background:transparent}
+.pulse-login .btn.secondary:hover{background:#ffe7d8}
+.pulse-account-scene{height:75px;margin-bottom:1.2rem;clip-path:var(--p-cut);border-left:4px solid var(--p-orange)}
+.pulse-account-scene small{position:absolute;left:12px;bottom:12px;font-weight:800;letter-spacing:.14em;z-index:1}
+.pulse-account-scene .pulse-cloud{width:72px;height:16px;left:62%;transform:scale(.55)}
+.pulse-account-scene .pulse-cloud-two{left:83%}
+.pulse-account-scene .pulse-bolt{left:76%;width:33px;height:42px}
+.pulse-account-scene .pulse-spark{left:57%;top:30%;width:15px;height:15px}
+.pulse-signup .top{background:#28192e;border-bottom:2px solid #e49360}
+.pulse-signup .top a{color:#fff0e3}
+.pulse-signup .box{width:min(720px,calc(100% - 1.25rem))}
+.pulse-choose .card{max-width:470px;width:calc(100% - 1.25rem)}
+.pulse-choose .btn-consumidor{background:transparent;border-color:#bc8174;color:var(--p-action)}
+.pulse-choose .btn-consumidor:hover{background:#fce9da}
+.pulse-choose .divisor,.pulse-login .help{border-color:var(--p-line)}
+.gestao-skin{--g-canvas:#f8f0e3;--g-paper:#fffbf3;--g-line:#e2cdbc;--g-action:var(--p-action);--g-nav:#28192e}
+.gestao-skin .layout > .side{border-inline-end-color:#734c73}
+.gestao-skin .main :is(.card,.module,.side-panel,.data-panel,.clean-list,.compact-table,.btn,.field,.notice,.tipbox),
+.gestao-skin .main #nexa-logistica-workspace :is(.report,.work-side,fieldset,select,input,.btn){border-radius:0;box-shadow:none}
+.gestao-skin .main :is(.card,.module,.side-panel){border-top:2px solid #dcbca5}
+.gestao-skin .main .module:hover{box-shadow:none}
+.gestao-skin .main .nexa-expressive-hero{border-radius:0;clip-path:var(--p-cut)}
+.gestao-skin .main .nexa-hero-art{animation:pulse-hero-drift 6s ease-in-out infinite alternate}
+@keyframes pulse-hero-drift{from{transform:translate(0,-52%) rotate(-2deg)}to{transform:translate(-5px,-44%) rotate(3deg)}}
+.gestao-skin .main .notif-page > .top{position:relative;border-top:3px solid #ef9d5b;padding-block:.75rem;background:linear-gradient(112deg,#ffdfb4,#fff1da);padding-inline:1rem}
+.gestao-skin .main .notif-page > .top::after{content:"";width:14px;height:18px;position:absolute;right:12px;top:8px;background:#a84b1e;clip-path:polygon(49% 0,100% 0,65% 39%,93% 36%,17% 100%,41% 55%,0 59%);pointer-events:none;animation:pulse-bob 4s ease-in-out infinite alternate}
+.gestao-skin .main .notif-page > .top form{position:relative;margin-inline-end:1.2rem;z-index:1}
+.gestao-skin .main :is(.notif-list,.notif-icon){border-radius:0;border-color:var(--p-line)}
+.gestao-skin .main .notif-item.unread{background:#fff2e1;border-inline-start:3px solid #bf622d}
+@media(max-width:760px){
+ .pulse-login .wrap{display:block}
+ .pulse-login .hero{display:block;min-height:135px;padding:17px 29% 13px 14px}
+ .pulse-login .hero .pulse-scene{height:100%;inset:0 0 0 63%}
+ .pulse-login .hero .pulse-cloud{bottom:10%;left:3%;width:78px}
+ .pulse-login .hero .pulse-cloud-two{left:33%;bottom:39%}
+ .pulse-login .hero .pulse-bolt{left:40%;top:21%;width:37px;height:51px}
+ .pulse-login .hero h1{font-size:clamp(1.38rem,6vw,2rem);margin:8px 0 0}
+ .pulse-login .hero p,.pulse-login .hero .brand small{display:none}
+ .pulse-login .login{padding:16px 12px 24px}
+ .pulse-login .box{padding:20px 14px}
+ .pulse-home .hero{padding-block:26px 35px}
+ .pulse-home .hero-art .pulse-scene{inset:0 0 38%}
+ .pulse-home .hero-art .pulse-cloud{left:10%}
+ .pulse-account-scene .pulse-cloud{left:53%}
+ .pulse-account-scene .pulse-cloud-two{left:75%}
+}
+@media(prefers-reduced-motion:reduce){
+ .pulse-public :is(.pulse-cloud,.pulse-bolt,.pulse-spark,.hero-motif),
+ .gestao-skin .main .nexa-hero-art,.gestao-skin .main .notif-page > .top::after{animation:none!important}
+}
+.pulse-home .hero .btn:focus-visible{clip-path:none}
+.pulse-login .pulse-scene::after{
+ content:"";position:absolute;left:38%;top:13%;width:88px;height:55px;
+ background:#fa9854;clip-path:polygon(6% 4%,96% 0,100% 76%,48% 81%,29% 100%,29% 83%,0 83%);
+ animation:pulse-bob 5s ease-in-out -1s infinite alternate;
+}
+.pulse-login .pulse-bolt,.pulse-login .pulse-spark{z-index:1}
+@media(max-width:760px){.pulse-login .pulse-scene::after{left:15%;top:28%;width:63px;height:40px}}
+@media(prefers-reduced-motion:reduce){.pulse-login .pulse-scene::after{animation:none!important}}
+.pulse-login .help b{color:var(--p-ink)}
+.pulse-signup .box{margin-inline:auto}
+.pulse-home .cta .w,.pulse-home .cta > div{border-radius:0;clip-path:var(--p-cut)}
+.pulse-home footer{color:#e3bcce}
+.gestao-skin .main #nexa-logistica-workspace :is(.btn,.btn.secondary):not(.primary):hover{background:#ffe9d6;color:var(--p-action)}
+@media(max-width:760px){.pulse-signup .box{padding:18px}}
