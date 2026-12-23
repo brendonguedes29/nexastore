@@ -1,0 +1,95 @@
+{% load static %}
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Assistente Nexa | Nexa Gestão</title>
+  <link rel="stylesheet" href="{% static 'gestao/assistente.css' %}">
+  <script defer src="{% static 'gestao/assistente.js' %}"></script>
+</head>
+<body>
+  <a class="nexa-skip" href="#conteudo">Pular para o conteúdo</a>
+  <header class="nexa-cab">
+    <span>NEXA GESTÃO</span>
+    <a href="{% url 'gestao_ferramentas' %}">Voltar às ferramentas</a>
+  </header>
+  <main id="conteudo">
+    <section class="nexa-capa">
+      <p class="nexa-kicker">QUALIDADE E LOGÍSTICA · EXPERIMENTAL</p>
+      <h1>Assistente Nexa</h1>
+      <p>Escolha uma situação de exemplo para organizar hipóteses, montar um 5W2H ou entender qual ferramenta usar. O assistente não analisa dados da sua operação.</p>
+    </section>
+
+    <section class="nexa-painel" aria-labelledby="configurar">
+      <h2 id="configurar">1. Escolha o que quer preparar</h2>
+      <div class="nexa-grid">
+        <label for="nexa-cenario">Situação de exemplo
+          <select id="nexa-cenario">
+            <option value="estoque">Divergência entre estoque físico e sistema</option>
+            <option value="atraso">Atraso recorrente na expedição</option>
+            <option value="qualidade">Não conformidade de processo</option>
+            <option value="reincidencia">Reincidência após uma ação corretiva</option>
+          </select>
+        </label>
+        <label for="nexa-tarefa">Tipo de orientação
+          <select id="nexa-tarefa">
+            <option value="hipoteses">Hipóteses e evidências</option>
+            <option value="5w2h">Plano de ação 5W2H</option>
+            <option value="ferramentas">Ferramentas e como usar</option>
+          </select>
+        </label>
+      </div>
+      <p class="nexa-nota">Os exemplos são genéricos. Não há campo para dados pessoais, números internos, documentos ou nomes de empresas.</p>
+    </section>
+
+    <section class="nexa-painel" aria-labelledby="modo">
+      <h2 id="modo">2. Escolha como continuar</h2>
+      <div class="nexa-grid">
+        <div class="nexa-modo">
+          <p class="nexa-kicker">SEM IA</p>
+          <h3>Roteiro por regras</h3>
+          <p>Mostra um roteiro pronto em português, sem modelo ou download. É a opção indicada no celular.</p>
+          <button id="nexa-regras" type="button">Ver roteiro sem IA</button>
+        </div>
+        <div class="nexa-modo">
+          <p class="nexa-kicker">IA NO DISPOSITIVO</p>
+          <h3>Modelo integrado ao navegador</h3>
+          <p>Se compatível, gera sugestões no próprio navegador. Não usa API na nuvem. O navegador pode precisar baixar vários GB do modelo antes do primeiro uso.</p>
+          <label for="nexa-idioma">Idioma da IA
+            <select id="nexa-idioma">
+              <option value="pt">Português (se suportado)</option>
+              <option value="en">Inglês (resposta em inglês)</option>
+            </select>
+          </label>
+          <p id="nexa-disponivel" class="nexa-nota" role="status">Verificando compatibilidade; nenhum download foi iniciado pelo módulo.</p>
+          <label class="nexa-consente"><input id="nexa-consente" type="checkbox" disabled> Aceito usar a IA no dispositivo e autorizar o download do navegador, se necessário. Posso usar o roteiro sem aceitar.</label>
+          <button id="nexa-gerar" type="button" disabled>Ativar IA local e gerar</button>
+          <progress id="nexa-progresso" aria-label="Download do modelo no navegador" max="1" hidden></progress>
+        </div>
+      </div>
+      <noscript><p>O recurso precisa de JavaScript. Sem ele, consulte as ferramentas do painel.</p></noscript>
+    </section>
+
+    <section class="nexa-painel" aria-labelledby="saida">
+      <div class="nexa-saida-cab">
+        <h2 id="saida">3. Revise a orientação</h2>
+        <button id="nexa-limpar" type="button" class="nexa-secundario">Limpar orientação</button>
+      </div>
+      <p class="nexa-aviso">Sugestão de investigação, não causa comprovada. Valide as hipóteses com evidências e revisão humana antes de concluir ou agir.</p>
+      <p id="nexa-status" role="status" aria-live="polite">Nenhuma orientação gerada.</p>
+      <div id="nexa-resultado" class="nexa-resultado" aria-live="polite" aria-atomic="true" hidden></div>
+    </section>
+
+    <details class="nexa-painel">
+      <summary>Privacidade, disponibilidade e limites deste recurso</summary>
+      <p><strong>O que entra no processamento:</strong> só os exemplos e opções pré-definidos desta tela. Não há integração com estoque, qualidade, contratos ou registros de usuários.</p>
+      <p><strong>Onde acontece:</strong> o roteiro roda nesta página. No modo IA, o texto é processado no próprio navegador, sem envio de prompts à Nexa Gestão ou a serviços de IA externos. O navegador pode fazer o download do modelo por conta própria após sua autorização.</p>
+      <p><strong>O que fica:</strong> o módulo não guarda solicitações, resultados ou consentimento. “Limpar orientação” apaga a resposta da tela, cancela o trabalho do módulo e encerra a sessão da IA. Não desinstala o modelo que o navegador já armazenou nem substitui os controles de privacidade do navegador.</p>
+      <p><strong>Compatibilidade:</strong> depende do navegador, dispositivo e idioma. Chrome para computador compatível é o cenário previsto; Android e outros navegadores podem ter apenas o roteiro sem IA. Download e uso podem consumir armazenamento, dados, bateria e memória.</p>
+      <p><strong>Uso responsável:</strong> o recurso não substitui investigação, aprovação técnica, auditoria ou orientação jurídica. Este aviso cobre apenas o Assistente Nexa; não substitui a política geral ou os termos da empresa, que precisam da revisão do responsável.</p>
+    </details>
+  </main>
+</body>
+</html>
