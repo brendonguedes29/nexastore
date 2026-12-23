@@ -1,116 +1,80 @@
-<!DOCTYPE html>
+{% load static %}
+<!doctype html>
 <html lang="pt-BR">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Recuperar acesso - NexaStore</title>
-
-    <style>
-        body {
-            margin: 0;
-            font-family: 'Segoe UI', sans-serif;
-            background: linear-gradient(135deg, #0f172a, #0ea5e9);
-            height: 100vh;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-
-        .card {
-            background: rgba(255,255,255,0.05);
-            backdrop-filter: blur(20px);
-            padding: 40px;
-            border-radius: 20px;
-            width: 100%;
-            max-width: 420px;
-            box-shadow: 0 20px 40px rgba(0,0,0,0.3);
-            color: white;
-        }
-
-        .logo {
-            font-size: 22px;
-            font-weight: bold;
-            margin-bottom: 10px;
-        }
-
-        h1 {
-            margin: 0 0 10px;
-            font-size: 26px;
-        }
-
-        p {
-            font-size: 14px;
-            opacity: 0.8;
-            margin-bottom: 25px;
-        }
-
-        input {
-            width: 100%;
-            padding: 14px;
-            border-radius: 10px;
-            border: none;
-            margin-bottom: 20px;
-            outline: none;
-            font-size: 14px;
-        }
-
-        button {
-            width: 100%;
-            padding: 14px;
-            border-radius: 10px;
-            border: none;
-            background: linear-gradient(90deg, #22c55e, #16a34a);
-            color: white;
-            font-weight: bold;
-            font-size: 15px;
-            cursor: pointer;
-            transition: 0.2s;
-        }
-
-        button:hover {
-            opacity: 0.9;
-        }
-
-        .back {
-            margin-top: 15px;
-            display: block;
-            text-align: center;
-            color: #cbd5f5;
-            font-size: 13px;
-            text-decoration: none;
-        }
-
-        .message {
-            background: rgba(255,255,255,0.1);
-            padding: 10px;
-            border-radius: 8px;
-            margin-bottom: 15px;
-            font-size: 13px;
-        }
-    </style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="same-origin">
+  <title>Recuperar acesso | Nexa Gestão</title>
+  <link rel="stylesheet" href="{% static 'gestao/pulso.css' %}">
+  <style>
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh;line-height:1.5}
+    .recovery-panel{width:min(calc(100% - 24px),490px);margin:clamp(14px,6vh,56px) auto;padding:clamp(14px,4vw,28px);background:#fffaf1;border:1px solid var(--p-line)}
+    h1{margin:.65rem 0 .45rem;font-size:clamp(1.7rem,6vw,2.35rem)}
+    .recovery-lead{color:#665057;margin:.36rem 0 1rem}
+    .recovery-panel label{font-weight:700;display:block;margin:.6rem 0 .35rem}
+    .recovery-panel input{display:block;width:100%;min-height:46px;padding:.65rem;border:1px solid #ae968e;border-radius:0;background:#fffdf8;color:var(--p-ink);font:inherit}
+    .recovery-panel button,.recovery-panel a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;font:inherit}
+    .recovery-panel button{width:100%;margin-top:.8rem;padding:.55rem .8rem;cursor:pointer}
+    .recovery-panel a{color:var(--p-action);font-weight:680;text-decoration:underline;text-underline-offset:3px}
+    .recovery-panel a.btn{color:white;text-decoration:none;padding:0 .8rem}
+    .recovery-panel .err{margin:.65rem 0;padding:.6rem .7rem;border:1px solid #d7968f}
+    .recovery-panel .pulse-account-scene{margin-bottom:.75rem}
+    .recovery-panel .recovery-step{color:#6e391f;font-size:.78rem;font-weight:750;margin:.45rem 0}
+    .recovery-actions{display:flex;flex-wrap:wrap;gap:.4rem .85rem;margin-top:.35rem}
+  </style>
 </head>
-<body>
+<body class="pulse-public pulse-recovery">
+<main class="recovery-panel">
+  <div class="pulse-account-scene" aria-hidden="true"><span class="pulse-scene"><span class="pulse-cloud"></span><span class="pulse-cloud pulse-cloud-two"></span><span class="pulse-bolt"></span><span class="pulse-spark"></span></span><small>NEXA GESTÃO</small></div>
 
-<div class="card">
-    <div class="logo">NexaStore</div>
+  {% if fase == "enviado" %}
+    <p class="recovery-step">Etapa 2 de 3</p>
+    <h1>Confira sua caixa de entrada</h1>
+    <p class="recovery-lead">Se houver uma conta vinculada ao e-mail informado e o envio estiver disponível, você receberá um link para criar uma nova senha. Abra esse link para continuar; não é necessário digitar código.</p>
+    <p>Não chegou? Confira o spam e se o endereço digitado está correto. Se ainda não encontrar, aguarde alguns minutos e tente novamente.</p>
+    <div class="recovery-actions"><a href="{% url 'recuperar_acesso_loja' %}">Solicitar novamente</a><a href="{% url 'login_loja' %}">Voltar para o login</a></div>
 
-    <h1>Recuperar acesso</h1>
-    <p>Digite seu e-mail para receber o link de redefinição de senha.</p>
-
-    {% if messages %}
-        {% for message in messages %}
-            <div class="message">{{ message }}</div>
-        {% endfor %}
-    {% endif %}
-
+  {% elif fase == "redefinir" and validlink %}
+    <p class="recovery-step">Etapa 3 de 3</p>
+    <h1>Crie sua nova senha</h1>
+    <p class="recovery-lead">Use pelo menos 8 caracteres e repita a nova senha para confirmar.</p>
     <form method="post">
-        {% csrf_token %}
-        <input type="email" name="email" placeholder="Seu e-mail cadastrado" required>
-        <button type="submit">Enviar link de recuperação</button>
+      {% csrf_token %}
+      {% if form.non_field_errors %}<div class="err" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+      {% for field in form %}
+        {{ field.label_tag }}
+        {{ field }}
+        {% if field.errors %}<div class="err" role="alert">{{ field.errors }}</div>{% endif %}
+      {% endfor %}
+      <button type="submit" class="btn">Salvar nova senha</button>
     </form>
+    <a href="{% url 'login_loja' %}">← Voltar para o login</a>
 
-    <a href="/login/" class="back">Voltar para o login</a>
-</div>
+  {% elif fase == "redefinir" %}
+    <h1>Link inválido ou expirado</h1>
+    <p class="recovery-lead">Ele pode ter expirado ou já ter sido usado. Solicite um novo pelo e-mail cadastrado.</p>
+    <div class="recovery-actions"><a class="btn" href="{% url 'recuperar_acesso_loja' %}">Solicitar novo link</a><a href="{% url 'login_loja' %}">Voltar para o login</a></div>
 
+  {% elif fase == "concluido" %}
+    <h1>Senha alterada</h1>
+    <p class="recovery-lead">Entre na Nexa Gestão com a senha nova.</p>
+    <div class="recovery-actions"><a class="btn" href="{% url 'login_loja' %}">Ir para o login</a><a href="{% url 'root_view' %}">Voltar para o site</a></div>
+
+  {% else %}
+    <p class="recovery-step">Etapa 1 de 3</p>
+    <h1>Recuperar acesso</h1>
+    <p class="recovery-lead">Informe o e-mail cadastrado para solicitar o link de redefinição de senha.</p>
+    <form method="post">
+      {% csrf_token %}
+      <label for="{{ form.email.id_for_label }}">E-mail cadastrado</label>
+      {{ form.email }}
+      {% if form.email.errors %}<div class="err" role="alert">{{ form.email.errors }}</div>{% endif %}
+      <button type="submit" class="btn">Enviar link de recuperação</button>
+    </form>
+    <a href="{% url 'login_loja' %}">← Voltar para o login</a>
+  {% endif %}
+</main>
 </body>
 </html>
